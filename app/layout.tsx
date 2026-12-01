@@ -76,7 +76,10 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
-      <body className={`${sans.variable} ${geistMono.variable} font-sans antialiased text-foreground`}>
+      <body
+        className={`${sans.variable} ${geistMono.variable} font-sans antialiased text-foreground`}
+        suppressHydrationWarning
+      >
         <Providers>
           {children}
           <Toaster />

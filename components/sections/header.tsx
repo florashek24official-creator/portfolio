@@ -64,8 +64,19 @@ function BrandLogo({
           </motion.div>
           <motion.span
             layoutId={sharedLayout ? "intro-greeting" : undefined}
+            initial={
+              lightMode && !reduce
+                ? { color: "#F2F0EA" }
+                : undefined
+            }
+            animate={
+              lightMode
+                ? { color: "#080808" }
+                : undefined
+            }
             transition={{
               layout: { duration: reduce ? 0 : 0.95, ease: DOCK_EASE },
+              color: { delay: reduce ? 0 : 0.45, duration: reduce ? 0 : 0.55 },
             }}
             className={`font-mono text-xs tracking-[0.14em] whitespace-nowrap ${
               lightMode ? "text-[#080808]" : "text-[#F2F0EA]/85"
@@ -139,7 +150,7 @@ export function Header() {
           reduce={reduce}
           scrolled={scrolled}
           lightMode={light}
-          sharedLayout={!light}
+          sharedLayout={light}
         />
 
         <motion.div
@@ -268,28 +279,28 @@ export function Header() {
   return (
     <>
       {/*
-        Two copies of the navbar share one spot. The pendulum publishes the exact
-        wipe polygons every frame, so the dark copy shows right of the cord and
-        the light copy left of it: the nav inverts in lock-step with the page.
-        Once scrolled, the dark copy shows alone, unclipped.
+        Face R (right of cord) is the initial light question face; Face L (left
+        of cord) is the final dark answer face. Clip the dark navbar to --pwh-clip-l
+        and the light navbar to --pwh-clip-r so the nav inverts in lock-step with
+        the single wipe and finishes on the dark navbar. Once scrolled, the dark
+        copy shows alone, unclipped.
       */}
       <div
-        className="pointer-events-none fixed inset-0 z-50"
-        style={{
-          clipPath: scrolled ? "none" : "var(--pwh-clip-r, none)",
-        }}
+        data-pwh-clip="l"
+        data-pwh-scrolled={scrolled ? "true" : "false"}
+        className="pointer-events-none fixed inset-0 z-50 will-change-[clip-path]"
+        style={scrolled ? { clipPath: "none" } : undefined}
       >
         {renderNav(false)}
       </div>
       <div
         ref={lightLayerRef}
+        data-pwh-clip="r"
+        data-pwh-scrolled={scrolled ? "true" : "false"}
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-50 ${
+        className={`pointer-events-none fixed inset-0 z-50 will-change-[clip-path] ${
           scrolled ? "hidden" : ""
         }`}
-        style={{
-          clipPath: "var(--pwh-clip-l, polygon(0 0, 0 0, 0 0))",
-        }}
       >
         {renderNav(true)}
       </div>

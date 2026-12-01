@@ -47,6 +47,8 @@ export type PendulumWipeHeroProps = {
   tagline?: string
   ctaLabel?: string
   ctaHref?: string
+  secondaryCtaLabel?: string
+  secondaryCtaHref?: string
   /** Items in the bag; shown on the bag button. */
   bagCount?: number
   onBag?: () => void
@@ -57,8 +59,16 @@ export type PendulumWipeHeroProps = {
   autoplay?: boolean
   /** Hide the built-in storefront header when using an external navbar. */
   hideHeader?: boolean
+  /** Hide the hanging charm image, keeping only the wipe line and shadow. */
+  hideCharm?: boolean
+  /** "loop" swings continuously; "once" wipes once from R (question) to L (answer) and settles. */
+  mode?: "loop" | "once"
+  /** Seconds to hold on the question face before the single wipe begins (mode="once"). */
+  onceDelay?: number
   /** Optional color overrides for the dark and light faces. */
   theme?: PendulumWipeTheme
+  /** Optional decorative background rendered behind the answer (Face L) content. */
+  answerBackdrop?: React.ReactNode
   /** Called whenever the dominant visible face switches ("L" = light, "R" = dark). */
   onFaceChange?: (dominant: "L" | "R") => void
   className?: string
@@ -264,7 +274,7 @@ const css =
   "@font-face{font-family:PwhDisplay;font-weight:900;font-style:normal;font-display:block;src:url(data:font/woff2;base64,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) format('woff2')}" +
   "@font-face{font-family:PwhUi;font-weight:600;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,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) format('woff2')}" +
   ".pwh-root{position:relative;width:100%;overflow:hidden;container-type:size;isolation:isolate;--pwh-g:clamp(16px,3.4cqw,48px);font-family:PwhUi,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}" +
-  ".pwh-face{position:absolute;inset:0;overflow:hidden}" +
+  ".pwh-face{position:absolute;inset:0;overflow:hidden;will-change:clip-path;transform:translateZ(0)}" +
   ".pwh-wash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 50% -12%,rgba(255,255,255,.1),rgba(255,255,255,0) 62%),radial-gradient(90% 60% at 50% 115%,rgba(0,0,0,.14),rgba(0,0,0,0) 70%)}" +
   ".pwh-bar{position:absolute;left:var(--pwh-g);right:var(--pwh-g);top:var(--pwh-g);height:44px;display:flex;align-items:center;justify-content:space-between}" +
   ".pwh-logo{font-size:17px;line-height:1;letter-spacing:.24em;font-weight:600;text-transform:uppercase;text-decoration:none;color:inherit;white-space:nowrap}" +
@@ -277,15 +287,19 @@ const css =
   ".pwh-tool svg{width:18px;height:18px;flex:none}" +
   ".pwh-count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;box-sizing:border-box}" +
   ".pwh-menu{display:none}" +
-  ".pwh-head{position:absolute;left:var(--pwh-g);right:var(--pwh-g);top:42%;transform:translateY(-50%);margin:0;text-align:center;white-space:pre-line;font-family:PwhDisplay,'Arial Black',Impact,sans-serif;font-weight:900;line-height:.9;letter-spacing:-.01em;pointer-events:none;user-select:none;-webkit-user-select:none}" +
+  ".pwh-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(88px,11vh,120px) var(--pwh-g) clamp(40px,6vh,64px);box-sizing:border-box}" +
+  ".pwh-head{margin:0;text-align:center;white-space:pre-line;font-family:PwhDisplay,'Arial Black',Impact,sans-serif;font-weight:900;line-height:.94;letter-spacing:-.015em;pointer-events:none;user-select:none;-webkit-user-select:none}" +
   ".pwh-line{display:block}" +
-  ".pwh-foot{position:absolute;left:var(--pwh-g);right:var(--pwh-g);bottom:var(--pwh-g);display:flex;flex-direction:column;align-items:center;gap:18px}" +
-  ".pwh-tagline{margin:0;font-size:15px;line-height:1.4;text-align:center;opacity:.78;max-width:34em}" +
-  ".pwh-cta{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 26px;border-radius:999px;font-size:15px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;transition:transform .25s cubic-bezier(.2,.9,.25,1)}" +
-  ".pwh-cta:hover{transform:translateY(-2px)}" +
+  ".pwh-foot{margin-top:clamp(22px,3.2vh,34px);display:flex;flex-direction:column;align-items:center;gap:clamp(22px,3vh,32px)}" +
+  ".pwh-tagline{margin:0;font-family:var(--font-sans),PwhUi,ui-sans-serif,system-ui,sans-serif;font-size:clamp(16px,1.15cqw + .5rem,20px);font-weight:400;line-height:1.6;text-align:center;opacity:.76;max-width:56ch}" +
+  ".pwh-ctas{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px}" +
+  ".pwh-cta{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 28px;border-radius:999px;font-size:15px;font-weight:600;letter-spacing:.01em;line-height:1;text-decoration:none;white-space:nowrap;box-shadow:0 10px 28px -10px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.2,.9,.25,1),box-shadow .25s ease}" +
+  ".pwh-cta:hover{transform:translateY(-2px);box-shadow:0 14px 32px -10px rgba(0,0,0,.45)}" +
+  ".pwh-cta-secondary{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 26px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);background:transparent;color:inherit;font-size:15px;font-weight:500;letter-spacing:.01em;line-height:1;text-decoration:none;white-space:nowrap;transition:transform .25s cubic-bezier(.2,.9,.25,1),background-color .25s ease,border-color .25s ease}" +
+  ".pwh-cta-secondary:hover{transform:translateY(-2px);background:color-mix(in srgb,currentColor 8%,transparent);border-color:color-mix(in srgb,currentColor 48%,transparent)}" +
   ".pwh-cta svg{width:16px;height:16px;transition:transform .25s}" +
   ".pwh-cta:hover svg{transform:translateX(3px)}" +
-  ".pwh-shade{position:absolute;left:0;top:0;width:72px;transform-origin:0 0;pointer-events:none;background:linear-gradient(to left,rgba(0,0,0,.22),rgba(0,0,0,.06) 40%,rgba(0,0,0,0))}" +
+  ".pwh-shade{position:absolute;left:0;top:0;width:72px;transform-origin:0 0;pointer-events:none;will-change:transform;background:linear-gradient(to left,rgba(0,0,0,.22),rgba(0,0,0,.06) 40%,rgba(0,0,0,0))}" +
   ".pwh-rope{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible}" +
   ".pwh-charmbox{position:absolute;left:0;top:0;z-index:5;filter:drop-shadow(9px 14px 9px rgba(0,0,0,.34)) drop-shadow(2px 3px 2px rgba(0,0,0,.24))}" +
   ".pwh-charm{position:relative;display:block;padding:0;margin:0;border:0;background:transparent;cursor:grab;touch-action:none;transform-origin:50% 1%;-webkit-tap-highlight-color:transparent}" +
@@ -385,13 +399,19 @@ export function PendulumWipeHero({
   tagline = "Tailored pieces, cut to last. Season 01 is in.",
   ctaLabel = "Shop the edit",
   ctaHref = "#shop",
+  secondaryCtaLabel,
+  secondaryCtaHref,
   bagCount = 0,
   onBag,
   onSearch,
   charm = CHARM,
   autoplay = true,
   hideHeader = false,
+  hideCharm = false,
+  mode = "loop",
+  onceDelay = 0.85,
   theme,
+  answerBackdrop,
   onFaceChange,
   className,
 }: PendulumWipeHeroProps) {
@@ -427,7 +447,10 @@ export function PendulumWipeHero({
     armed: { L: false, R: false },
     w: 0,
     h: 0,
+    rectLeft: 0,
+    rectTop: 0,
     fit: null as Fit | null,
+    settledDrawn: false,
     drag: null as null | {
       id: number
       to: number
@@ -440,6 +463,10 @@ export function PendulumWipeHero({
     t0: 0,
     reduced: false,
     autoplay,
+    mode,
+    onceDelay,
+    oncePhase: "waiting" as "waiting" | "holding" | "wiping" | "settled",
+    onceStart: 0,
     nq: questions.length,
     na: answers.length,
     hover: null as null | [number, number, number],
@@ -447,6 +474,8 @@ export function PendulumWipeHero({
     onFaceChange,
   })
   live.current.autoplay = autoplay
+  live.current.mode = mode
+  live.current.onceDelay = onceDelay
   live.current.nq = questions.length
   live.current.na = answers.length
   live.current.onFaceChange = onFaceChange
@@ -478,7 +507,7 @@ export function PendulumWipeHero({
       const ctx = document.createElement("canvas").getContext("2d")
       if (!ctx) return
       ctx.font = "900 100px PwhDisplay, 'Arial Black', sans-serif"
-      const avail = w - 2 * g - 8
+      const avail = (w - 2 * g - 8) * 0.86
       const sizeOf = (t: string) => {
         const ls = lines(t)
         let widest = 0
@@ -487,11 +516,11 @@ export function PendulumWipeHero({
           28,
           Math.min(
             (avail / widest) * 100,
-            w * 0.125,
-            (h * 0.3) / (ls.length * 0.9)
+            w * 0.105,
+            (h * 0.255) / (ls.length * 0.94)
           )
         )
-        return { s, w: (widest * s) / 100, h: ls.length * 0.92 * s }
+        return { s, w: (widest * s) / 100, h: ls.length * 0.96 * s }
       }
       const q = questions.map(sizeOf)
       const a = answers.map(sizeOf)
@@ -508,6 +537,9 @@ export function PendulumWipeHero({
       live.current.fit = out
       live.current.w = w
       live.current.h = h
+      live.current.rectLeft = r.left
+      live.current.rectTop = r.top
+      live.current.settledDrawn = false
       setFit(out)
       setSize({ w, h })
     }
@@ -556,6 +588,29 @@ export function PendulumWipeHero({
       st.s.a2 = 0
     }
 
+    // Cache external navbar clip layers so we update only those 2 nodes
+    // instead of mutating CSS variables on <html> (which invalidates the whole DOM).
+    let navClipR: HTMLElement | null = null
+    let navClipL: HTMLElement | null = null
+    const resolveNavClips = () => {
+      if (!hideHeader) return
+      if (!navClipR || !navClipR.isConnected) {
+        navClipR = document.querySelector<HTMLElement>('[data-pwh-clip="r"]')
+      }
+      if (!navClipL || !navClipL.isConnected) {
+        navClipL = document.querySelector<HTMLElement>('[data-pwh-clip="l"]')
+      }
+    }
+    resolveNavClips()
+
+    const onScroll = () => {
+      const r = el.getBoundingClientRect()
+      st.rectLeft = r.left
+      st.rectTop = r.top
+      st.settledDrawn = false
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
       const dtw = Math.min(0.05, (now - last) / 1000)
@@ -564,11 +619,14 @@ export function PendulumWipeHero({
       const h = st.h
       const f = st.fit
       if (!w || !h || !f || !visible) return
+      if (st.mode === "once" && st.oncePhase === "settled" && st.settledDrawn) {
+        return
+      }
       const { L, p, charm: cs } = geo(w, h, st.reduced)
       const s = st.s
       const t = (now - st.t0) / 1000
 
-      // --- control: pump just past the headline zone while idle -----------
+      // --- control ---------------------------------------------------------
       const cx = w / 2
       const cy = h * 0.42
       const zone = spanOf(
@@ -578,21 +636,70 @@ export function PendulumWipeHero({
         cx + f.w / 2,
         cy + f.h / 2
       )
-      const copyAmp = Math.max(-zone[0], zone[1]) + 0.06
-      const idle = now - st.lastUser > 3200 && !st.drag
-      let torque = 0
-      if (!st.reduced && !st.drag && st.autoplay && idle && t > 1.6)
-        torque = pumpTorque(s, Math.min(1.05, copyAmp + 0.03))
+      const clearAngle =
+        Math.max(angleFrom(p, [w, 0]), angleFrom(p, [w, h])) + 0.02
 
-      // --- integrate -------------------------------------------------------
-      acc += dtw
-      let steps = 0
-      while (acc >= SWING.dt && steps < 40) {
-        stepSwing(s, torque, st.drag ? st.drag.to : null)
-        acc -= SWING.dt
-        steps++
+      if (st.mode === "once") {
+        if (st.reduced) {
+          st.oncePhase = "settled"
+          s.a1 = clearAngle
+          s.a2 = clearAngle
+          s.w1 = 0
+          s.w2 = 0
+        } else if (st.oncePhase === "waiting") {
+          s.a1 = -clearAngle
+          s.a2 = -clearAngle
+          s.w1 = 0
+          s.w2 = 0
+          if (st.autoplay) {
+            st.oncePhase = "holding"
+            st.onceStart = now
+          }
+        } else if (st.oncePhase === "holding") {
+          s.a1 = -clearAngle
+          s.a2 = -clearAngle
+          s.w1 = 0
+          s.w2 = 0
+          if ((now - st.onceStart) / 1000 >= st.onceDelay) {
+            st.oncePhase = "wiping"
+            st.onceStart = now
+          }
+        } else if (st.oncePhase === "wiping") {
+          // Natural harmonic pendulum arc (cosine ease-in-out) for silky motion
+          const duration = 1.45
+          const u = Math.min(1, (now - st.onceStart) / 1000 / duration)
+          const eased = 0.5 - 0.5 * Math.cos(Math.PI * u)
+          s.a1 = -clearAngle + 2 * clearAngle * eased
+          s.a2 = s.a1
+          s.w1 = 0
+          s.w2 = 0
+          if (u >= 1) {
+            st.oncePhase = "settled"
+          }
+        } else {
+          // settled on Face L (answer)
+          s.a1 = clearAngle
+          s.a2 = clearAngle
+          s.w1 = 0
+          s.w2 = 0
+        }
+      } else {
+        const copyAmp = Math.max(-zone[0], zone[1]) + 0.06
+        const idle = now - st.lastUser > 3200 && !st.drag
+        let torque = 0
+        if (!st.reduced && !st.drag && st.autoplay && idle && t > 1.6)
+          torque = pumpTorque(s, Math.min(1.05, copyAmp + 0.03))
+
+        // --- integrate -------------------------------------------------------
+        acc += dtw
+        let steps = 0
+        while (acc >= SWING.dt && steps < 40) {
+          stepSwing(s, torque, st.drag ? st.drag.to : null)
+          acc -= SWING.dt
+          steps++
+        }
+        if (steps >= 40) acc = 0
       }
-      if (steps >= 40) acc = 0
 
       // --- copy: a face changes only while hidden over the whole zone -------
       const a = s.a1
@@ -601,64 +708,75 @@ export function PendulumWipeHero({
         st.dominant = dom
         st.onFaceChange?.(dom)
       }
-      const hid = hiddenSide(a, zone)
-      let changed = false
-      if (hid === "L") {
-        if (st.armed.L) {
-          st.faces = { L: (st.faces.L + 1) % st.na, R: st.faces.R }
-          st.armed.L = false
-          changed = true
-        }
-      } else st.armed.L = true
-      if (hid === "R") {
-        if (st.armed.R) {
-          st.faces = { L: st.faces.L, R: (st.faces.R + 1) % st.nq }
-          st.armed.R = false
-          changed = true
-        }
-      } else st.armed.R = true
-      if (changed) setFaces({ ...st.faces })
+      if (st.nq > 1 || st.na > 1) {
+        const hid = hiddenSide(a, zone)
+        let changed = false
+        if (hid === "L") {
+          if (st.armed.L) {
+            st.faces = { L: (st.faces.L + 1) % st.na, R: st.faces.R }
+            st.armed.L = false
+            changed = true
+          }
+        } else st.armed.L = true
+        if (hid === "R") {
+          if (st.armed.R) {
+            st.faces = { L: st.faces.L, R: (st.faces.R + 1) % st.nq }
+            st.armed.R = false
+            changed = true
+          }
+        } else st.armed.R = true
+        if (changed) setFaces({ ...st.faces })
+      }
 
       // --- draw ------------------------------------------------------------
-      const drop = st.reduced ? 1 : dropIn(t)
+      const drop = st.reduced || st.mode === "once" ? 1 : dropIn(t)
       const rl = L * drop
       const rx = p[0] + rl * Math.sin(a)
       const ry = p[1] + rl * Math.cos(a)
       const poly = rightOfLine(p, a, w, h)
       const fr = faceRRef.current
+      const clipR = poly.length
+        ? "polygon(" +
+          poly
+            .map((q) => q[0].toFixed(1) + "px " + q[1].toFixed(1) + "px")
+            .join(",") +
+          ")"
+        : "polygon(0 0,0 0,0 0)"
       if (fr) {
-        fr.style.clipPath = poly.length
-          ? "polygon(" +
-            poly
-              .map((q) => q[0].toFixed(2) + "px " + q[1].toFixed(2) + "px")
-              .join(",") +
-            ")"
-          : "polygon(0 0,0 0,0 0)"
+        fr.style.clipPath = clipR
       }
-      // Publish the exact wipe regions (viewport coordinates) so an external
-      // fixed navbar can be painted in lock-step with the cord, frame by frame.
+      // Update only the two external navbar clip layers directly (no <html> style invalidation or reflow)
       if (hideHeader) {
-        const rect = el.getBoundingClientRect()
-        const toClip = (pl: Pt[]) =>
-          pl.length
-            ? "polygon(" +
-              pl
-                .map(
-                  (q) =>
-                    (q[0] + rect.left).toFixed(2) +
-                    "px " +
-                    (q[1] + rect.top).toFixed(2) +
-                    "px"
-                )
-                .join(",") +
-              ")"
-            : "polygon(0 0,0 0,0 0)"
-        const rootStyle = document.documentElement.style
-        rootStyle.setProperty("--pwh-clip-r", toClip(poly))
-        rootStyle.setProperty(
-          "--pwh-clip-l",
-          toClip(rightOfLine(p, a + Math.PI, w, h))
-        )
+        resolveNavClips()
+        if (navClipR && navClipL) {
+          const ox = st.rectLeft
+          const oy = st.rectTop
+          const toClip = (pl: Pt[]) =>
+            pl.length
+              ? "polygon(" +
+                pl
+                  .map(
+                    (q) =>
+                      (q[0] + ox).toFixed(1) +
+                      "px " +
+                      (q[1] + oy).toFixed(1) +
+                      "px"
+                  )
+                  .join(",") +
+                ")"
+              : "polygon(0 0,0 0,0 0)"
+          if (navClipR.dataset.pwhScrolled !== "true") {
+            navClipR.style.clipPath = toClip(poly)
+          }
+          if (navClipL.dataset.pwhScrolled !== "true") {
+            navClipL.style.clipPath = toClip(
+              rightOfLine(p, a + Math.PI, w, h)
+            )
+          }
+        }
+      }
+      if (st.mode === "once" && st.oncePhase === "settled") {
+        st.settledDrawn = true
       }
       const sh = shadeRef.current
       if (sh) {
@@ -708,8 +826,7 @@ export function PendulumWipeHero({
       cancelAnimationFrame(raf)
       io.disconnect()
       mq.removeEventListener("change", onMq)
-      document.documentElement.style.removeProperty("--pwh-clip-r")
-      document.documentElement.style.removeProperty("--pwh-clip-l")
+      window.removeEventListener("scroll", onScroll)
     }
   }, [geo, hideHeader])
 
@@ -796,7 +913,8 @@ export function PendulumWipeHero({
   // Brushing the cord or charm with the mouse nudges it along.
   const onRootMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const st = live.current
-    if (st.drag || e.pointerType !== "mouse" || !st.w) return
+    if (st.mode === "once" || st.drag || e.pointerType !== "mouse" || !st.w)
+      return
     const { L, p } = geo(st.w, st.h, st.reduced)
     const q = local(e)
     const prev = st.hover
@@ -835,17 +953,18 @@ export function PendulumWipeHero({
     const list = bone ? answers : questions
     const idx = faces[side] % list.length
     const fs = fit ? (bone ? fit.a : fit.q)[idx] : 0
-    // The black face is the one people interact with; the bone face is its
-    // mirror image and stays out of the accessibility tree and tab order.
-    const tab = bone ? -1 : undefined
+    // In loop mode face R is interactive; in once mode face L is the final resting face.
+    const decorative = mode === "once" ? !bone : bone
+    const tab = decorative ? -1 : undefined
     return (
       <div
         ref={bone ? undefined : faceRRef}
         className="pwh-face"
-        aria-hidden={bone ? true : undefined}
+        aria-hidden={decorative ? true : undefined}
         style={{ background: bg, color: fg, zIndex: bone ? 0 : 2 }}
       >
         <div className="pwh-wash" />
+        {bone && answerBackdrop}
         {!hideHeader && (
           <header className="pwh-bar pwh-fade">
             <a className="pwh-logo" href="#top" tabIndex={tab}>
@@ -901,36 +1020,47 @@ export function PendulumWipeHero({
             </div>
           </header>
         )}
-        <h1
-          className="pwh-head"
-          style={{
-            fontSize: fs ? fs.toFixed(2) + "px" : "11cqw",
-            visibility: fit ? "visible" : "hidden",
-          }}
-        >
-          {lines(list[idx]).map((l, i) => (
-            // The entrance runs on the lines, never on the h1, so its end state
-            // can't wipe the h1's translateY(-50%) centring.
-            <span
-              key={i}
-              className="pwh-line pwh-in"
-              style={{ animationDelay: (0.55 + i * 0.09).toFixed(2) + "s" }}
-            >
-              {l}
-            </span>
-          ))}
-        </h1>
-        <div className="pwh-foot pwh-fade">
-          <p className="pwh-tagline">{tagline}</p>
-          <a
-            className="pwh-cta"
-            href={ctaHref}
-            tabIndex={tab}
-            style={{ background: ctaBg, color: ctaFg }}
+        <div className="pwh-stage">
+          <h1
+            className="pwh-head"
+            style={{
+              fontSize: fs ? fs.toFixed(2) + "px" : "9.5cqw",
+              visibility: fit ? "visible" : "hidden",
+            }}
           >
-            {ctaLabel}
-            <ArrowIcon />
-          </a>
+            {lines(list[idx]).map((l, i) => (
+              <span
+                key={i}
+                className="pwh-line pwh-in"
+                style={{ animationDelay: (0.55 + i * 0.09).toFixed(2) + "s" }}
+              >
+                {l}
+              </span>
+            ))}
+          </h1>
+          <div className="pwh-foot pwh-fade">
+            <p className="pwh-tagline">{tagline}</p>
+            <div className="pwh-ctas">
+              <a
+                className="pwh-cta"
+                href={ctaHref}
+                tabIndex={tab}
+                style={{ background: ctaBg, color: ctaFg }}
+              >
+                {ctaLabel}
+                <ArrowIcon />
+              </a>
+              {secondaryCtaLabel && secondaryCtaHref && (
+                <a
+                  className="pwh-cta-secondary"
+                  href={secondaryCtaHref}
+                  tabIndex={tab}
+                >
+                  {secondaryCtaLabel}
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     )
@@ -976,32 +1106,34 @@ export function PendulumWipeHero({
           strokeLinecap="round"
         />
       </svg>
-      <div
-        ref={boxRef}
-        className="pwh-charmbox"
-        style={{ width: charmSize, height: charmSize * 1.2167 }}
-      >
-        <button
-          ref={charmRef}
-          type="button"
-          className="pwh-charm"
-          aria-label="Swing the hanger to flip the page"
-          onPointerDown={onCharmDown}
-          onPointerMove={onCharmMove}
-          onPointerUp={onCharmUp}
-          onPointerCancel={onCharmUp}
-          onKeyDown={onCharmKey}
+      {!hideCharm && (
+        <div
+          ref={boxRef}
+          className="pwh-charmbox"
           style={{ width: charmSize, height: charmSize * 1.2167 }}
         >
-          <img
-            src={charm}
-            alt=""
-            width={Math.round(charmSize)}
-            height={Math.round(charmSize * 1.2167)}
-            draggable={false}
-          />
-        </button>
-      </div>
+          <button
+            ref={charmRef}
+            type="button"
+            className="pwh-charm"
+            aria-label="Swing the hanger to flip the page"
+            onPointerDown={onCharmDown}
+            onPointerMove={onCharmMove}
+            onPointerUp={onCharmUp}
+            onPointerCancel={onCharmUp}
+            onKeyDown={onCharmKey}
+            style={{ width: charmSize, height: charmSize * 1.2167 }}
+          >
+            <img
+              src={charm}
+              alt=""
+              width={Math.round(charmSize)}
+              height={Math.round(charmSize * 1.2167)}
+              draggable={false}
+            />
+          </button>
+        </div>
+      )}
       <div
         ref={sheetRef}
         className="pwh-sheet"
