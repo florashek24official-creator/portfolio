@@ -30,6 +30,7 @@ interface NavItemsProps {
   className?: string;
   onItemClick?: (name: string) => void;
   activeItem?: string | null;
+  lightMode?: boolean;
 }
 
 interface MobileNavProps {
@@ -88,9 +89,9 @@ export const NavBody = ({ children, className, visible }: NavBodyProps) => {
   return (
     <motion.div
       animate={{
-        backdropFilter: visible ? "blur(10px)" : "none",
+        backdropFilter: visible ? "blur(12px)" : "none",
         boxShadow: visible
-          ? "0 0 24px rgba(34, 42, 53, 0.06), 0 1px 1px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(34, 42, 53, 0.04), 0 0 4px rgba(34, 42, 53, 0.08), 0 16px 68px rgba(47, 48, 55, 0.05), 0 1px 0 rgba(255, 255, 255, 0.1) inset"
+          ? "0 0 24px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(242, 240, 234, 0.1)"
           : "none",
         width: visible ? "40%" : "100%",
         y: visible ? 20 : 0,
@@ -104,8 +105,8 @@ export const NavBody = ({ children, className, visible }: NavBodyProps) => {
         minWidth: "800px",
       }}
       className={cn(
-        "relative z-[60] mx-auto hidden w-full max-w-7xl flex-row items-center justify-between self-start rounded-full bg-transparent px-4 py-2 lg:flex",
-        visible && "bg-[#0a0a0a]/80 border border-[#f0ece3]/10",
+        "relative z-[60] mx-auto hidden w-full max-w-7xl flex-row items-center justify-between self-start rounded-full border border-transparent bg-transparent px-4 py-2 transition-colors duration-300 lg:flex",
+        visible && "border-[#F2F0EA]/12 bg-[#080808]/88",
         className,
       )}
     >
@@ -119,6 +120,7 @@ export const NavItems = ({
   className,
   onItemClick,
   activeItem,
+  lightMode = false,
 }: NavItemsProps) => {
   const [hovered, setHovered] = useState<number | null>(null);
 
@@ -126,7 +128,8 @@ export const NavItems = ({
     <motion.div
       onMouseLeave={() => setHovered(null)}
       className={cn(
-        "absolute inset-0 hidden flex-1 flex-row items-center justify-center space-x-2 text-xs font-mono uppercase tracking-[0.18em] text-[#f0ece3]/60 transition duration-200 lg:flex lg:space-x-2",
+        "absolute inset-0 hidden flex-1 flex-row items-center justify-center space-x-2 text-[11px] font-mono uppercase tracking-[0.18em] transition-colors duration-200 lg:flex lg:space-x-2",
+        lightMode ? "text-[#080808]/70" : "text-[#F2F0EA]/75",
         className,
       )}
     >
@@ -138,9 +141,13 @@ export const NavItems = ({
             onClick={() => onItemClick?.(item.name)}
             className={cn(
               "relative px-4 py-2 transition-colors duration-200",
-              isActive
-                ? "text-[#b8ff35]"
-                : "text-[#f0ece3]/60 hover:text-[#f0ece3]",
+              lightMode
+                ? isActive
+                  ? "font-semibold text-[#080808]"
+                  : "text-[#080808]/65 hover:text-[#080808]"
+                : isActive
+                  ? "text-[#A3E635]"
+                  : "text-[#F2F0EA]/75 hover:text-[#F2F0EA]",
             )}
             key={`link-${idx}`}
             href={item.link}
@@ -148,7 +155,10 @@ export const NavItems = ({
             {hovered === idx && (
               <motion.div
                 layoutId="hovered"
-                className="absolute inset-0 h-full w-full rounded-full bg-[#f0ece3]/10"
+                className={cn(
+                  "absolute inset-0 h-full w-full rounded-full",
+                  lightMode ? "bg-[#080808]/8" : "bg-[#F2F0EA]/10",
+                )}
               />
             )}
             <span className="relative z-20">{item.name}</span>
@@ -163,9 +173,9 @@ export const MobileNav = ({ children, className, visible }: MobileNavProps) => {
   return (
     <motion.div
       animate={{
-        backdropFilter: visible ? "blur(10px)" : "none",
+        backdropFilter: visible ? "blur(12px)" : "none",
         boxShadow: visible
-          ? "0 0 24px rgba(34, 42, 53, 0.06), 0 1px 1px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(34, 42, 53, 0.04), 0 0 4px rgba(34, 42, 53, 0.08), 0 16px 68px rgba(47, 48, 55, 0.05), 0 1px 0 rgba(255, 255, 255, 0.1) inset"
+          ? "0 0 24px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(242, 240, 234, 0.1)"
           : "none",
         width: visible ? "90%" : "100%",
         paddingRight: visible ? "12px" : "0px",
@@ -179,8 +189,8 @@ export const MobileNav = ({ children, className, visible }: MobileNavProps) => {
         damping: 50,
       }}
       className={cn(
-        "relative z-50 mx-auto flex w-full max-w-[calc(100vw-2rem)] flex-col items-center justify-between bg-transparent px-0 py-2 lg:hidden",
-        visible && "bg-[#0a0a0a]/85 border border-[#f0ece3]/10",
+        "relative z-50 mx-auto flex w-full max-w-[calc(100vw-2rem)] flex-col items-center justify-between border border-transparent bg-transparent px-0 py-2 transition-colors duration-300 lg:hidden",
+        visible && "border-[#F2F0EA]/12 bg-[#080808]/88",
         className,
       )}
     >
@@ -233,16 +243,23 @@ export const MobileNavMenu = ({
 export const MobileNavToggle = ({
   isOpen,
   onClick,
+  lightMode = false,
 }: {
   isOpen: boolean;
   onClick: () => void;
+  lightMode?: boolean;
 }) => {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={isOpen ? "Close menu" : "Open menu"}
-      className="flex h-9 w-9 cursor-pointer items-center justify-center border border-[#f0ece3]/20 text-[#f0ece3]/80 transition-colors duration-200 hover:border-[#b8ff35] hover:text-[#b8ff35]"
+      className={cn(
+        "flex h-9 w-9 cursor-pointer items-center justify-center border transition-colors duration-200",
+        lightMode
+          ? "border-[#080808]/25 text-[#080808] hover:border-[#080808] hover:bg-[#080808] hover:text-[#A3E635]"
+          : "border-[#F2F0EA]/20 text-[#F2F0EA]/80 hover:border-[#A3E635] hover:text-[#A3E635]",
+      )}
     >
       {isOpen ? <IconX className="h-4 w-4" /> : <IconMenu2 className="h-4 w-4" />}
     </button>
@@ -289,7 +306,7 @@ export const NavbarButton = ({
   const variantStyles = {
     primary:
       "shadow-[0_0_24px_rgba(34,_42,_53,_0.06),_0_1px_1px_rgba(0,_0,_0,_0.05),_0_0_0_1px_rgba(34,_42,_53,_0.04),_0_0_4px_rgba(34,_42,_53,_0.08),_0_16px_68px_rgba(47,_48,_55,_0.05),_0_1px_0_rgba(255,_255,_255,_0.1)_inset]",
-    secondary: "bg-transparent shadow-none dark:text-white",
+    secondary: "bg-transparent shadow-none",
     dark: "bg-black text-white shadow-[0_0_24px_rgba(34,_42,_53,_0.06),_0_1px_1px_rgba(0,_0,_0,_0.05),_0_0_0_1px_rgba(34,_42,_53,_0.04),_0_0_4px_rgba(34,_42,_53,_0.08),_0_16px_68px_rgba(47,_48,_55,_0.05),_0_1px_0_rgba(255,_255,_255,_0.1)_inset]",
     gradient:
       "bg-gradient-to-b from-blue-500 to-blue-700 text-white shadow-[0px_2px_0px_0px_rgba(255,255,255,0.3)_inset]",
