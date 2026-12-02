@@ -1,164 +1,17 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { motion } from "motion/react"
+import { motion, useMotionValueEvent, useScroll, useTransform } from "motion/react"
+import { ChevronsDown } from "lucide-react"
 import { useIntro } from "@/components/sections/intro-shell"
 import PendulumWipeHero from "@/components/ui/pendulum-wipe-hero"
+import SideRays from "@/components/SideRays"
 
 const GREETING = "Hi, I'm Shekinah."
 
-const QUESTIONS = [
- "I BUILD\n WEB APPLICATIONS"
-];
+const QUESTIONS = ["I BUILD\n WEB APPLICATIONS"]
 
-const ANSWERS = [
- "FULL-STACK\nDEVELOPER."
-];
-
-function HeroBackdrop({ reduce }: { reduce: boolean }) {
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (reduce) return
-    const el = ref.current
-    if (!el) return
-
-    let raf = 0
-    let targetX = 50
-    let targetY = 42
-    let currentX = 50
-    let currentY = 42
-    let active = false
-
-    const tick = () => {
-      currentX += (targetX - currentX) * 0.08
-      currentY += (targetY - currentY) * 0.08
-      el.style.setProperty("--mx", `${currentX.toFixed(2)}%`)
-      el.style.setProperty("--my", `${currentY.toFixed(2)}%`)
-      if (
-        Math.abs(targetX - currentX) > 0.05 ||
-        Math.abs(targetY - currentY) > 0.05
-      ) {
-        raf = requestAnimationFrame(tick)
-      } else {
-        raf = 0
-      }
-    }
-
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return
-      active = true
-      targetX = (e.clientX / window.innerWidth) * 100
-      targetY = (e.clientY / window.innerHeight) * 100
-      if (!raf) raf = requestAnimationFrame(tick)
-    }
-
-    const onLeave = () => {
-      if (!active) return
-      targetX = 50
-      targetY = 42
-      if (!raf) raf = requestAnimationFrame(tick)
-    }
-
-    window.addEventListener("pointermove", onMove, { passive: true })
-    document.documentElement.addEventListener("pointerleave", onLeave)
-    return () => {
-      window.removeEventListener("pointermove", onMove)
-      document.documentElement.removeEventListener("pointerleave", onLeave)
-      if (raf) cancelAnimationFrame(raf)
-    }
-  }, [reduce])
-
-  return (
-    <div
-      ref={ref}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-      style={
-        {
-          "--mx": "50%",
-          "--my": "42%",
-        } as React.CSSProperties
-      }
-    >
-      {/* Subtle architectural grid, vignetted smoothly into the edges */}
-      <div
-        className="absolute inset-0 opacity-[0.16]"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(242,240,234,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(242,240,234,0.14) 1px, transparent 1px)",
-          backgroundSize: "56px 56px",
-          maskImage:
-            "radial-gradient(ellipse 70% 62% at 50% 48%, black 20%, transparent 80%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse 70% 62% at 50% 48%, black 20%, transparent 80%)",
-        }}
-      />
-
-      {/* Interactive lime-tinted grid highlight tracking the cursor */}
-      <div
-        className="absolute inset-0 opacity-70"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(163,230,53,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(163,230,53,0.22) 1px, transparent 1px)",
-          backgroundSize: "56px 56px",
-          maskImage:
-            "radial-gradient(280px circle at var(--mx) var(--my), black 0%, transparent 75%)",
-          WebkitMaskImage:
-            "radial-gradient(280px circle at var(--mx) var(--my), black 0%, transparent 75%)",
-        }}
-      />
-
-      {/* Soft cursor-following ambient spotlight */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(520px circle at var(--mx) var(--my), rgba(163,230,53,0.085), transparent 68%)",
-        }}
-      />
-
-      {/* Slow-breathing top-center lime aura */}
-      <motion.div
-        animate={
-          reduce
-            ? undefined
-            : {
-                scale: [1, 1.08, 1],
-                opacity: [0.55, 0.85, 0.55],
-              }
-        }
-        transition={{
-          duration: 9,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className="absolute top-[12%] left-1/2 h-[420px] w-[680px] -translate-x-1/2 rounded-full blur-[110px]"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, rgba(163,230,53,0.12) 0%, rgba(163,230,53,0.03) 45%, transparent 72%)",
-        }}
-      />
-
-      {/* Subtle warm off-white lower ambient horizon */}
-      <div
-        className="absolute -bottom-32 left-1/2 h-[320px] w-[760px] -translate-x-1/2 rounded-full blur-[120px]"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, rgba(242,240,234,0.05) 0%, transparent 70%)",
-        }}
-      />
-
-      {/* Fine matte film grain for editorial depth */}
-      <div
-        className="absolute inset-0 opacity-[0.035] mix-blend-screen"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
-        }}
-      />
-    </div>
-  )
-}
+const ANSWERS = ["FULL-STACK\nDEVELOPER."]
 
 function TypedGreeting({ onDone }: { onDone: () => void }) {
   const [count, setCount] = useState(0)
@@ -207,11 +60,30 @@ function TypedGreeting({ onDone }: { onDone: () => void }) {
 
 export function Hero() {
   const { docked, markTyped, reduce } = useIntro()
+  const { scrollY } = useScroll()
+  const [covered, setCovered] = useState(false)
+  const everCovered = useRef(false)
+
+  // 0 → 1 across the distance About needs to fully cover the hero (100svh)
+  const progress = useTransform(scrollY, (y) => {
+    const vh = typeof window === "undefined" ? 900 : window.innerHeight
+    return Math.min(1, Math.max(0, y / vh))
+  })
+  const scale = useTransform(progress, [0, 1], [1, 0.92])
+  const recedeOpacity = useTransform(progress, [0, 0.9], [1, 0.25])
+  const lift = useTransform(progress, [0, 1], ["0%", "-6%"])
+  const blur = useTransform(progress, [0, 1], ["blur(0px)", "blur(6px)"])
+
+  useMotionValueEvent(progress, "change", (v) => {
+    const next = v >= 0.985
+    if (next) everCovered.current = true
+    setCovered((prev) => (prev === next ? prev : next))
+  })
 
   return (
     <section
       aria-label="Introduction"
-      className="relative min-h-svh w-full bg-[#080808] text-[#F2F0EA]"
+      className="sticky top-0 z-0 min-h-svh w-full bg-[#080808] text-[#F2F0EA]"
     >
       {/* Initial typing intro that glides into the navbar */}
       {!docked && (
@@ -220,6 +92,22 @@ export function Hero() {
         </div>
       )}
 
+      {/* Scroll-linked recede: hero scales back, fades and softens as About slides over it */}
+      <motion.div
+        style={
+          reduce
+            ? undefined
+            : {
+                scale,
+                opacity: recedeOpacity,
+                y: lift,
+                filter: blur,
+                transformOrigin: "50% 100%",
+                willChange: "transform, opacity, filter",
+              }
+        }
+        className="w-full"
+      >
       {/* Pendulum Wipe Hero revealed once greeting docks into navbar */}
       <motion.div
         initial={reduce ? false : { opacity: 0 }}
@@ -240,12 +128,48 @@ export function Hero() {
           autoplay={docked}
           questions={QUESTIONS}
           answers={ANSWERS}
-            answerBackdrop={<HeroBackdrop reduce={reduce} />}
+          answerBackdrop={
+            covered ? null : (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 overflow-hidden"
+              >
+                <SideRays
+                  rayColor1="#A3E635"
+                  rayColor2="#F2F0EA"
+                  blend={0.35}
+                  origin="top-right"
+                  speed={1.8}
+                  intensity={1.5}
+                  spread={2.2}
+                  density={5}
+                  sharpness={0.55}
+                  falloff={1.5}
+                  glow={0.9}
+                  dust={0}
+                  intro={!everCovered.current}
+                  followMouse={!reduce}
+                  mouseInfluence={0.45}
+                  opacity={0.85}
+                />
+              </div>
+            )
+          }
           tagline="Building web applications with modern technologies and thoughtful engineering."
           ctaLabel="View Projects"
           ctaHref="#projects"
-          secondaryCtaLabel="Know More"
+          secondaryCtaLabel="Scroll to Explore"
           secondaryCtaHref="#about"
+          secondaryCtaIcon={
+            <motion.span
+              aria-hidden="true"
+              animate={reduce ? undefined : { y: [-2, 3, -2] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+              className="flex"
+            >
+              <ChevronsDown className="h-4 w-4" />
+            </motion.span>
+          }
           theme={{
             darkBg: "#F2F0EA",
             darkFg: "#080808",
@@ -257,6 +181,7 @@ export function Hero() {
             lightCtaFg: "#080808",
           }}
         />
+      </motion.div>
       </motion.div>
     </section>
   )

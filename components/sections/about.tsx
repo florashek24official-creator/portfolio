@@ -41,6 +41,22 @@ export function About() {
 
   useEffect(() => {
     const ctx = gsap.context(() => {
+      // Header row entrance so the handoff from the hero feels continuous
+      const head = sectionRef.current?.querySelector<HTMLElement>("div.flex.items-center.gap-6")
+      if (head) {
+        gsap.fromTo(head,
+          { opacity: 0, y: 24 },
+          {
+            opacity: 1, y: 0,
+            duration: 0.9,
+            ease: "expo.out",
+            scrollTrigger: {
+              trigger: head,
+              start: "top 92%",
+            }
+          }
+        )
+      }
       // Manifesto text color fill reveal
       if (manifestoRef.current) {
         const split = new SplitText(manifestoRef.current, { type: "words,chars" })
@@ -85,8 +101,18 @@ export function About() {
     <section
       ref={sectionRef}
       id="about"
-      className="relative w-full bg-[#0a0a0a] text-[#f0ece3] overflow-hidden py-20 md:py-48 selection:bg-[#b8ff35] selection:text-[#0a0a0a]"
+      className="relative z-10 w-full overflow-hidden rounded-t-[2rem] bg-[#0a0a0a] py-20 text-[#f0ece3] selection:bg-[#b8ff35] selection:text-[#0a0a0a] md:rounded-t-[2.5rem] md:py-48"
     >
+      {/* Curtain top edge: lime hairline highlight */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-[#A3E635]/70 to-transparent"
+      />
+      {/* Soft inner glow beneath the edge */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-40 bg-gradient-to-b from-[#A3E635]/[0.06] to-transparent"
+      />
       {/* Noise Texture */}
       <div 
         className="absolute inset-0 z-0 opacity-[0.03] pointer-events-none mix-blend-screen"

@@ -49,6 +49,8 @@ export type PendulumWipeHeroProps = {
   ctaHref?: string
   secondaryCtaLabel?: string
   secondaryCtaHref?: string
+  /** Optional icon shown after the secondary CTA label. */
+  secondaryCtaIcon?: React.ReactNode
   /** Items in the bag; shown on the bag button. */
   bagCount?: number
   onBag?: () => void
@@ -317,6 +319,7 @@ const css =
   ".pwh-fade{animation:pwh-fade .8s ease both}" +
   "@keyframes pwh-fade{from{opacity:0}to{opacity:1}}" +
   "@container (max-width:860px){.pwh-links,.pwh-tool-label{display:none}.pwh-menu{display:inline-flex}}" +
+  "@container (max-width:640px){.pwh-ctas{gap:8px}.pwh-cta{height:40px;padding:0 18px;font-size:13px;gap:6px}.pwh-cta-secondary{height:40px;padding:0 16px;font-size:13px;gap:6px}.pwh-cta svg,.pwh-cta-secondary svg{width:14px;height:14px}}" +
   "@container (max-width:520px){.pwh-logo{font-size:15px;letter-spacing:.2em}.pwh-tool{padding:0 8px}.pwh-tagline{font-size:14px}}" +
   "@media (prefers-reduced-motion:reduce){.pwh-in,.pwh-fade{animation:none}.pwh-sheet,.pwh-sheet[data-open=true],.pwh-cta,.pwh-cta svg,.pwh-links a{transition:none}}"
 
@@ -401,6 +404,7 @@ export function PendulumWipeHero({
   ctaHref = "#shop",
   secondaryCtaLabel,
   secondaryCtaHref,
+  secondaryCtaIcon,
   bagCount = 0,
   onBag,
   onSearch,
@@ -1048,7 +1052,7 @@ export function PendulumWipeHero({
                 style={{ background: ctaBg, color: ctaFg }}
               >
                 {ctaLabel}
-                <ArrowIcon />
+        
               </a>
               {secondaryCtaLabel && secondaryCtaHref && (
                 <a
@@ -1057,6 +1061,7 @@ export function PendulumWipeHero({
                   tabIndex={tab}
                 >
                   {secondaryCtaLabel}
+                  {secondaryCtaIcon}
                 </a>
               )}
             </div>
