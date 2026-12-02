@@ -14,6 +14,7 @@ import {
   MobileNavMenu,
   NavbarButton,
 } from "@/components/ui/resizable-navbar"
+import { LogoMark } from "@/components/ui/logo"
 import { useIntro } from "@/components/sections/intro-shell"
 
 const navItems = [
@@ -54,13 +55,9 @@ function BrandLogo({
               duration: reduce ? 0 : 0.4,
               ease: REVEAL_EASE,
             }}
-            className={`flex h-8 w-8 items-center justify-center border text-xs font-semibold tracking-tight transition-all duration-300 ${
-              lightMode
-                ? "border-[#080808]/25 text-[#080808] group-hover:border-[#080808] group-hover:bg-[#080808] group-hover:text-[#A3E635]"
-                : "border-[#F2F0EA]/15 text-[#A3E635] group-hover:border-[#A3E635] group-hover:bg-[#A3E635] group-hover:text-[#080808]"
-            }`}
+            className="transition-transform duration-300 group-hover:scale-105"
           >
-            S
+            <LogoMark lightMode={lightMode} className="h-8 w-8" />
           </motion.div>
           <motion.span
             layoutId={sharedLayout ? "intro-greeting" : undefined}
