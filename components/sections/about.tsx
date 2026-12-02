@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Blocks,
   CreditCard,
+  Download,
   LayoutDashboard,
   MapPin,
   Server,
@@ -110,11 +111,10 @@ function SpotlightCard({
     <div
       ref={cardRef}
       onPointerMove={handlePointerMove}
-      className={`group relative overflow-hidden rounded-2xl border transition-colors duration-300 ${
-        light
-          ? "border-[#080808]/10 bg-[#F2F0EA] text-[#080808]"
-          : "border-[#F2F0EA]/10 bg-[#101010] text-[#F2F0EA] hover:border-[#A3E635]/35"
-      } ${className}`}
+      className={`group relative overflow-hidden rounded-2xl border transition-colors duration-300 ${light
+        ? "border-[#080808]/10 bg-[#F2F0EA] text-[#080808]"
+        : "border-[#F2F0EA]/10 bg-[#101010] text-[#F2F0EA] hover:border-[#A3E635]/35"
+        } ${className}`}
     >
       {/* Scoped cursor-tracking spotlight (card node only, zero global style recalculation) */}
       {!light && (
@@ -346,23 +346,34 @@ export function About() {
               </div>
 
               {/* Actions */}
-              <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col">
+              <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
                 <a
                   href="#contact"
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#A3E635] px-5 text-xs font-semibold tracking-[0.08em] text-[#080808] uppercase transition-transform duration-200 hover:-translate-y-0.5"
+                  className="p-1 group relative inline-flex h-12 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full bg-[#A3E635] px-6 text-xs font-semibold tracking-[0.08em] text-[#080808] uppercase shadow-[0_0_0_0_rgba(163,230,53,0)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_30px_-6px_rgba(163,230,53,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808] active:translate-y-0 active:scale-[0.98]"
                 >
-                  <span>Let&apos;s Talk</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+                  />
+                  <span className="relative">Let&apos;s Talk</span>
+                  <ArrowUpRight
+                    className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    aria-hidden="true"
+                  />
                 </a>
+
                 <a
                   href="/assets/resume/resume.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
                   download
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#F2F0EA]/20 bg-transparent px-5 font-mono text-xs tracking-[0.14em] text-[#F2F0EA] uppercase transition-colors duration-200 hover:border-[#A3E635]/50 hover:text-[#A3E635]"
+                  className="p-1 group inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-[#F2F0EA]/20 bg-[#F2F0EA]/[0.03] px-6 font-mono text-xs tracking-[0.14em] text-[#F2F0EA] uppercase backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#A3E635]/60 hover:bg-[#A3E635]/[0.06] hover:text-[#A3E635] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3E635]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808] active:translate-y-0 active:scale-[0.98]"
                 >
                   <span>Download Resume</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Download
+                    className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5"
+                    aria-hidden="true"
+                  />
                 </a>
               </div>
             </SpotlightCard>
