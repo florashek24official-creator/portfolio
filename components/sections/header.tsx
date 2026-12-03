@@ -75,9 +75,8 @@ function BrandLogo({
               layout: { duration: reduce ? 0 : 0.95, ease: DOCK_EASE },
               color: { delay: reduce ? 0 : 0.45, duration: reduce ? 0 : 0.55 },
             }}
-            className={`font-mono text-xs tracking-[0.14em] whitespace-nowrap ${
-              lightMode ? "text-[#080808]" : "text-[#F2F0EA]/85"
-            }`}
+            className={`font-mono text-xs tracking-[0.14em] whitespace-nowrap ${lightMode ? "text-[#080808]" : "text-[#F2F0EA]/85"
+              }`}
           >
             {scrolled ? (
               <span className="uppercase tracking-[0.18em]">Shekinah</span>
@@ -136,9 +135,8 @@ export function Header() {
 
   const renderNav = (light: boolean) => (
     <Navbar
-      className={`absolute inset-x-0 top-0 px-4 pt-4 ${
-        light ? "" : "pointer-events-auto"
-      }`}
+      className={`absolute inset-x-0 top-0 px-4 pt-4 ${light ? "" : "pointer-events-auto"
+        }`}
     >
       {/* Desktop Navigation */}
       <NavBody>
@@ -176,21 +174,19 @@ export function Header() {
             duration: reduce ? 0 : 0.55,
             ease: REVEAL_EASE,
           }}
-          className={`relative z-20 flex items-center gap-3 ${
-            docked ? "" : "pointer-events-none"
-          }`}
+          className={`relative z-20 flex items-center gap-3 ${docked ? "" : "pointer-events-none"
+            }`}
         >
           <NavbarButton
-            href="/assets/resume/resume.pdf"
+            href="/assets/resume/Resume_Shekinah.pdf"
             target="_blank"
             rel="noopener noreferrer"
             download
             variant="secondary"
-            className={`rounded-full border bg-transparent px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.16em] transition-colors duration-200 ${
-              light
-                ? "border-[#080808]/35 text-[#080808] hover:bg-[#080808] hover:text-[#A3E635]"
-                : "border-[#A3E635]/35 text-[#A3E635] hover:bg-[#A3E635] hover:text-[#080808]"
-            }`}
+            className={`rounded-full border bg-transparent px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.16em] transition-colors duration-200 ${light
+              ? "border-[#080808]/35 text-[#080808] hover:bg-[#080808] hover:text-[#A3E635]"
+              : "border-[#A3E635]/35 text-[#A3E635] hover:bg-[#A3E635] hover:text-[#080808]"
+              }`}
           >
             Resume
           </NavbarButton>
@@ -256,7 +252,7 @@ export function Header() {
 
           <div className="mt-2 flex w-full flex-col gap-3">
             <NavbarButton
-              href="/assets/resume/resume.pdf"
+              href="/assets/resume/Resume_Shekinah.pdf"
               target="_blank"
               rel="noopener noreferrer"
               download
@@ -295,9 +291,8 @@ export function Header() {
         data-pwh-clip="r"
         data-pwh-scrolled={scrolled ? "true" : "false"}
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-50 will-change-[clip-path] ${
-          scrolled ? "hidden" : ""
-        }`}
+        className={`pointer-events-none fixed inset-0 z-50 will-change-[clip-path] ${scrolled ? "hidden" : ""
+          }`}
       >
         {renderNav(true)}
       </div>

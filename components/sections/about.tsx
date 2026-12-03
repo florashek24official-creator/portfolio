@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react"
 import { LogoMark } from "@/components/ui/logo"
+import { GroupLogo, TechLogo } from "@/components/ui/tech-icons"
 import { siteConfig } from "@/lib/constants"
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
@@ -363,7 +364,7 @@ export function About() {
                 </a>
 
                 <a
-                  href="/assets/resume/resume.pdf"
+                  href="/assets/resume/Resume_Shekinah.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
                   download
@@ -499,8 +500,12 @@ export function About() {
                       className="rounded-xl border border-[#F2F0EA]/[0.08] bg-[#080808]/60 p-5 transition-colors duration-300 hover:border-[#A3E635]/30"
                     >
                       <div className="mb-3.5 flex items-center justify-between">
-                        <h4 className="font-mono text-xs font-semibold tracking-[0.18em] text-[#F2F0EA]/85 uppercase">
-                          {group.name}
+                        <h4 className="flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.18em] text-[#F2F0EA]/85 uppercase">
+                          <GroupLogo
+                            name={group.name}
+                            className="h-3.5 w-3.5 text-[#A3E635]"
+                          />
+                          <span>{group.name}</span>
                         </h4>
                         <span className="font-mono text-[10px] text-[#F2F0EA]/30">
                           0{idx + 1}
@@ -510,9 +515,13 @@ export function About() {
                         {group.skills.map((skill) => (
                           <span
                             key={skill}
-                            className="rounded-full border border-[#F2F0EA]/12 bg-[#141414] px-3 py-1 font-mono text-[11px] tracking-[0.06em] text-[#F2F0EA]/75 transition-colors duration-200 hover:border-[#A3E635]/50 hover:bg-[#A3E635]/10 hover:text-[#A3E635]"
+                            className="group/chip inline-flex items-center gap-1.5 rounded-full border border-[#F2F0EA]/12 bg-[#141414] px-3 py-1 font-mono text-[11px] tracking-[0.06em] text-[#F2F0EA]/75 transition-colors duration-200 hover:border-[#A3E635]/50 hover:bg-[#A3E635]/10 hover:text-[#A3E635]"
                           >
-                            {skill}
+                            <TechLogo
+                              name={skill}
+                              className="h-3.5 w-3.5 shrink-0 text-[#F2F0EA]/60 transition-colors duration-200 group-hover/chip:text-[#A3E635]"
+                            />
+                            <span>{skill}</span>
                           </span>
                         ))}
                       </div>

@@ -1,14 +1,19 @@
 "use client"
 
-import { useRef } from "react"
-import { motion, useInView } from "framer-motion"
-import Link from "next/link"
-import { ExternalLink, ArrowRight, CheckCircle2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { TextReveal } from "./text-reveal"
-import { getAllProjects, Project } from "@/lib/data/projects"
-import { TechBadge } from "./tech-badge"
+import { useMemo, useRef, useState } from "react"
+import { AnimatePresence, motion, useInView } from "framer-motion"
+import { ExternalLink, Github, Lock } from "lucide-react"
+import { getAllProjects } from "@/lib/data/projects"
+import {
+  LiquidGlassCarousel,
+  type LiquidGlassCarouselItem,
+} from "@/components/ui/liquid-glass-carousel"
+
+const FALLBACK_IMAGES = [
+  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&h=1200&q=85&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900&h=1200&q=85&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=900&h=1200&q=85&auto=format&fit=crop",
+]
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -16,7 +21,7 @@ const containerVariants = {
     opacity: 1,
     transition: {
       staggerChildren: 0.1,
-      delayChildren: 0.2,
+      delayChildren: 0.15,
     },
   },
 }
@@ -33,117 +38,43 @@ const itemVariants = {
   },
 }
 
-function ProjectCard({ project, index }: { project: Project; index: number }) {
-  const ref = useRef(null)
-  const isInView = useInView(ref, { once: true, margin: "-100px" })
-  const isEven = index % 2 === 0
-
-  return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 50 }}
-      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 50 }}
-      transition={{ duration: 0.8, delay: index * 0.1, ease: [0.22, 1, 0.36, 1] as const }}
-      className={`group relative flex flex-col gap-8 md:flex-row ${!isEven ? "md:flex-row-reverse" : ""}`}
-    >
-      {/* Visual Side */}
-      <div className="relative w-full md:w-1/2 overflow-hidden rounded-2xl bg-secondary/20 aspect-video flex items-center justify-center border border-border group-hover:border-primary/20 transition-colors">
-        <div className="absolute inset-0 bg-linear-to-br from-primary/5 via-transparent to-primary/5" />
-        <div className="text-4xl font-bold text-primary/10 select-none group-hover:scale-110 transition-transform duration-700">
-          {project.title}
-        </div>
-        
-        {/* Glow effect */}
-        <div className="absolute -inset-1 bg-linear-to-r from-primary/20 to-transparent blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 -z-10" />
-      </div>
-
-      {/* Content Side */}
-      <div className="w-full md:w-1/2 space-y-6 flex flex-col justify-center">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
-              {project.type}
-            </Badge>
-            {project.status === "Live" && (
-              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-green-500">
-                <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                Live Now
-              </span>
-            )}
-          </div>
-          <h3 className="text-3xl font-bold text-foreground group-hover:text-primary transition-colors">
-            {project.title}
-          </h3>
-        </div>
-
-        <p className="text-muted-foreground leading-relaxed italic">
-          "{project.description}"
-        </p>
-
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-primary/60">Frontend</h4>
-              <p className="text-sm text-balance">{project.whatIDid.frontend}</p>
-            </div>
-            <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-primary/60">Architecture</h4>
-              <p className="text-sm text-balance">{project.whatIDid.backend}</p>
-            </div>
-          </div>
-
-          <ul className="space-y-2">
-            {project.highlights.map((highlight, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
-                {highlight}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="flex flex-wrap gap-2 pt-2">
-          {project.stack.map((tech) => (
-            <TechBadge key={tech} tech={tech} showIcon={false} />
-          ))}
-        </div>
-
-        <div className="flex items-center gap-4 pt-4">
-          <Button asChild className="rounded-full px-6 group/btn">
-            <Link href={`/projects/${project.slug}`}>
-              View Case Study
-              <ArrowRight className="w-4 h-4 ml-2 group-hover/btn:translate-x-1 transition-transform" />
-            </Link>
-          </Button>
-          {project.liveUrl && (
-            <Button asChild variant="outline" className="rounded-full px-6 border-primary/20 hover:border-primary/50">
-              <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                Visit Site
-                <ExternalLink className="w-4 h-4 ml-2" />
-              </a>
-            </Button>
-          )}
-        </div>
-      </div>
-    </motion.div>
-  )
-}
-
-import { ClippedVideoTab } from "@/components/clipped-video-tab"
-
 export function Projects() {
-  const sectionRef = useRef(null)
+  const sectionRef = useRef<HTMLDivElement>(null)
   const isInView = useInView(sectionRef, { once: true, margin: "-100px" })
-  const projects = getAllProjects()
+  const projects = useMemo(() => getAllProjects(), [])
+  const [activeIndex, setActiveIndex] = useState(0)
+
+  const carouselItems = useMemo<LiquidGlassCarouselItem[]>(
+    () =>
+      projects.map((project, idx) => ({
+        title: project.title,
+        description: project.description,
+        stack: project.stack,
+        href: project.githubUrl,
+        liveUrl: project.liveUrl,
+        src:
+          project.videoUrls?.[0] ??
+          project.videoUrl ??
+          FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length],
+      })),
+    [projects],
+  )
+
+  const activeProject = projects[activeIndex] ?? projects[0]
 
   return (
-    <section id="projects" className="relative w-full bg-[#0a0a0a] text-[#f0ece3] overflow-hidden py-20 md:py-32 selection:bg-[#b8ff35] selection:text-[#0a0a0a]">
-      {/* Noise Texture */}
-      <div 
-        className="absolute inset-0 z-0 opacity-[0.03] pointer-events-none mix-blend-screen"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
-        }}
+    <section
+      id="projects"
+      className="relative z-10 w-full overflow-hidden bg-[#0a0a0a] py-20 text-[#f0ece3] selection:bg-[#b8ff35] selection:text-[#0a0a0a] md:py-28"
+    >
+      {/* Ambient top-right diagonal lime glass light streak */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-28 -right-24 z-0 h-56 w-[420px] -rotate-[32deg] bg-gradient-to-r from-transparent via-[#b8ff35]/15 to-transparent blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-36 -right-16 z-0 h-px w-[340px] -rotate-[32deg] bg-gradient-to-r from-transparent via-[#b8ff35]/55 to-transparent"
       />
 
       <motion.div
@@ -151,35 +82,144 @@ export function Projects() {
         variants={containerVariants}
         initial="hidden"
         animate={isInView ? "visible" : "hidden"}
-        className="relative z-10 mx-auto max-w-[1600px] px-6 md:px-12 flex flex-col gap-8 md:gap-12"
+        className="relative z-10 flex w-full flex-col gap-10 md:gap-12"
       >
         {/* Section Header */}
-        <div className="flex items-center gap-6 border-t border-[#f0ece3]/20 pt-6 mb-12">
-          <span className="text-[#b8ff35] font-mono text-sm tracking-widest">[ 02 ]</span>
-          <span className="text-sm tracking-[0.3em] uppercase font-light text-[#f0ece3]/60">Selected Works</span>
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-8 px-6 md:px-12">
+          <div className="flex items-center justify-between gap-6 border-t border-[#f0ece3]/20 pt-6">
+            <div className="flex items-center gap-6">
+              <span className="font-mono text-sm tracking-widest text-[#b8ff35]">
+                [ 02 ]
+              </span>
+              <span className="text-sm font-light tracking-[0.3em] text-[#f0ece3]/60 uppercase">
+                Selected Works
+              </span>
+            </div>
+            <span className="hidden font-mono text-[11px] tracking-[0.2em] text-[#f0ece3]/40 uppercase sm:inline">
+              Drag to Explore // Click to Focus
+            </span>
+          </div>
+
+          <div className="max-w-3xl text-left">
+            <motion.h2
+              variants={itemVariants}
+              className="mb-5 text-[clamp(2.5rem,5vw,5rem)] leading-[0.95] font-black tracking-tight uppercase"
+            >
+              Featured <br />
+              <span className="text-[#b8ff35]">Projects.</span>
+            </motion.h2>
+            <motion.p
+              variants={itemVariants}
+              className="text-base leading-relaxed font-light text-[#f0ece3]/60 md:text-lg"
+            >
+              A selection of production applications and full-stack projects
+              I&apos;ve built and contributed to, covering admissions,
+              dashboards, payments, APIs, and data-driven workflows.
+            </motion.p>
+          </div>
         </div>
 
-        <div className="text-left mb-16 max-w-3xl">
-          <motion.h2 
-            variants={itemVariants}
-            className="text-[clamp(2.5rem,5vw,5rem)] font-black leading-[0.95] tracking-tight uppercase mb-6"
-          >
-            Featured <br />
-            <span className="text-[#b8ff35]">Projects.</span>
-          </motion.h2>
-          <motion.p 
-            variants={itemVariants}
-            className="text-lg text-[#f0ece3]/60 font-light leading-relaxed"
-          >
-         A selection of production applications and full-stack projects I've built and contributed to, covering admissions, dashboards, payments, APIs, and data-driven workflows.
-          </motion.p>
+        {/* Full-Width 3D Curved Perspective Fan Carousel */}
+        <div className="w-full">
+          <LiquidGlassCarousel
+            items={carouselItems}
+            lensColor="#b8ff35"
+            captureVerticalWheel={false}
+            onActiveChange={setActiveIndex}
+          />
         </div>
 
-        {/* Brutalist Clipped Video Layout */}
-        <ClippedVideoTab projects={projects} />
+        {/* Bottom Editorial Active-Project Strip */}
+        {activeProject && (
+          <div className="mx-auto w-full max-w-[1600px] px-6 md:px-12">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeProject.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="grid grid-cols-1 items-start gap-8 border-t border-[#f0ece3]/15 pt-8 lg:grid-cols-12 lg:items-center"
+              >
+                <div className="space-y-3 lg:col-span-6 lg:pr-8">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded-full border border-[#b8ff35]/35 bg-[#b8ff35]/10 px-3 py-1 font-mono text-[10px] tracking-[0.18em] text-[#b8ff35] uppercase">
+                      {activeProject.type}
+                    </span>
+                    {activeProject.status === "Live" && (
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] text-[#b8ff35] uppercase">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#b8ff35]" />
+                        Live
+                      </span>
+                    )}
+                    {activeProject.year && (
+                      <span className="font-mono text-xs text-[#f0ece3]/40">
+                        {activeProject.year}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="text-2xl font-bold tracking-tight text-[#f0ece3] uppercase md:text-3xl">
+                    {activeProject.title}
+                  </h3>
+
+                  <p className="max-w-xl text-sm leading-relaxed font-light text-[#f0ece3]/65 md:text-base">
+                    {activeProject.description}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-5 lg:col-span-6 lg:items-end lg:border-l lg:border-[#f0ece3]/10 lg:pl-10">
+                  <div className="flex flex-wrap gap-2 lg:justify-end">
+                    {activeProject.stack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded-full border border-[#f0ece3]/15 px-3 py-1 font-mono text-[10px] tracking-wider text-[#f0ece3]/75 uppercase"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    {activeProject.githubUrl && (
+                      <a
+                        href={activeProject.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group inline-flex items-center gap-2 rounded-full bg-[#b8ff35] px-6 py-3 font-mono text-xs font-semibold tracking-[0.14em] text-[#0a0a0a] uppercase transition-transform duration-300 hover:-translate-y-0.5"
+                      >
+                        <Github className="h-3.5 w-3.5" />
+                        View GitHub
+                      </a>
+                    )}
+                    {activeProject.liveUrl && (
+                      <a
+                        href={activeProject.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={
+                          activeProject.githubUrl
+                            ? "inline-flex items-center gap-2 rounded-full border border-[#f0ece3]/20 px-5 py-3 font-mono text-xs tracking-[0.14em] text-[#f0ece3] uppercase transition-colors hover:border-[#b8ff35]/60 hover:text-[#b8ff35]"
+                            : "inline-flex items-center gap-2 rounded-full bg-[#b8ff35] px-6 py-3 font-mono text-xs font-semibold tracking-[0.14em] text-[#0a0a0a] uppercase transition-transform duration-300 hover:-translate-y-0.5"
+                        }
+                      >
+                        Visit Site
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    {!activeProject.githubUrl && !activeProject.liveUrl && (
+                      <span className="inline-flex items-center gap-2 rounded-full border border-[#f0ece3]/15 px-5 py-3 font-mono text-xs tracking-[0.14em] text-[#f0ece3]/45 uppercase">
+                        <Lock className="h-3.5 w-3.5" />
+                        Internal / Private
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        )}
       </motion.div>
     </section>
   )
 }
-
-

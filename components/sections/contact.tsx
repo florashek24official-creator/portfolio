@@ -1,27 +1,15 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
+import { useEffect, useRef } from "react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { SplitText } from "gsap/SplitText"
 import { siteConfig } from "@/lib/constants"
-import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form"
 import { toast } from "sonner"
-import { Github, Linkedin, ArrowUpRight, Loader2, Smile, ArrowLeft } from "lucide-react"
-import { motion } from "framer-motion"
+import { Github, Linkedin, ArrowUpRight } from "lucide-react"
+import { PaperPlane, type PaperPlaneData } from "@/components/ui/paper-plane"
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
-
-const contactSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email address"),
-  message: z.string().min(10, "Message must be at least 10 characters"),
-})
-
-type ContactFormValues = z.infer<typeof contactSchema>
 
 const socials = [
   { label: "GitHub", icon: Github, href: siteConfig.links.github },
@@ -29,34 +17,29 @@ const socials = [
 ]
 
 export function Contact() {
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const sectionRef = useRef<HTMLElement>(null)
   const headlineRef = useRef<HTMLHeadingElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
-  const form = useForm<ContactFormValues>({
-    resolver: zodResolver(contactSchema),
-    defaultValues: { name: "", email: "", message: "" },
-  })
-
-  async function onSubmit(data: ContactFormValues) {
-    setIsSubmitting(true)
+  async function onSubmit(data: PaperPlaneData) {
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          name: data.name.trim() || "Visitor",
+          email: data.email.trim(),
+          message: data.message.trim(),
+        }),
         headers: { "Content-Type": "application/json" },
       })
+      const result = await response.json().catch(() => null)
       if (response.ok) {
         toast.success("Message sent! I'll get back to you soon.")
-        form.reset()
       } else {
-        toast.error("Failed to send message.")
+        toast.error(result?.message || "Failed to send message.")
       }
     } catch {
       toast.error("Something went wrong.")
-    } finally {
-      setIsSubmitting(false)
     }
   }
 
@@ -135,7 +118,7 @@ export function Contact() {
           {/* Left — Info */}
           <div className="flex flex-col gap-8 md:gap-12">
             <p className="text-lg md:text-xl font-light text-[#f0ece3]/60 leading-relaxed max-w-lg">
-              Have a project in mind, or just want to say hello? Drop me a message. I&apos;m always open to discussing new opportunities, creative ideas, or ways to bring your vision to life.
+              Have a project in mind, or just want to say hello? Drop me a message. I&apos;m always open to discussing new opportunities.
             </p>
 
             {/* Email */}
@@ -175,134 +158,16 @@ export function Contact() {
             </div>
           </div>
 
-          {/* Right — Form / Offline Box */}
-          <div className="w-full relative min-h-[300px]">
-            {/* Cut Corner Background */}
-            <div 
-              className="absolute inset-0 bg-[#111]"
-              style={{ clipPath: 'polygon(0 0, calc(100% - 64px) 0, 100% 64px, 100% 100%, 0 100%)' }}
+          {/* Right — Paper Plane Contact Form */}
+          <div className="w-full flex justify-center lg:justify-end">
+            <PaperPlane
+              to={siteConfig.name.split(" ")[0]}
+              onSubmit={onSubmit}
+              accent="#b8ff35"
+              placeholder="Tell me about your project, an idea, or just say hello…"
+              watermark={false}
+              className="dark max-w-[440px]"
             />
-            {/* Folded Flap */}
-            <div 
-              className="absolute top-0 right-0 w-[64px] h-[64px] bg-[#1a1a1a] border-b border-l border-[#0a0a0a]"
-              style={{ clipPath: 'polygon(0 0, 0 100%, 100% 100%)' }}
-            />
-
-            <div className="relative z-10 flex flex-col items-center justify-center h-full py-16 md:py-32 bg-transparent overflow-hidden">
-              <motion.div
-                animate={{ opacity: [0.6, 1, 0.6], textShadow: ["0px 0px 0px rgba(184,255,53,0)", "0px 0px 15px rgba(184,255,53,0.3)", "0px 0px 0px rgba(184,255,53,0)"] }}
-                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                className="text-[#f0ece3]/90 font-mono text-xl md:text-2xl uppercase tracking-[0.3em] font-black"
-              >
-                <a 
-                  href={`mailto:${siteConfig.email}`}
-                  className="flex items-center gap-4 bg-[#b8ff35] text-[#0a0a0a] px-8 py-4 rounded-full hover:scale-105 transition-transform duration-300 cursor-pointer"
-                >
-                  <div className="flex items-center mr-1">
-                    {[0, 1, 2].map((i) => (
-                      <motion.div
-                        key={i}
-                        animate={{ 
-                          opacity: [0.2, 1, 0.2], 
-                          scale: [0.8, 1.1, 0.8],
-                          x: [0, -3, 0]
-                        }}
-                        transition={{ 
-                          duration: 1.2, 
-                          repeat: Infinity, 
-                          ease: "easeInOut",
-                          delay: (2 - i) * 0.15 
-                        }}
-                        className="w-3 h-3 md:w-4 md:h-4 border-t-[3px] border-l-[3px] border-[#0a0a0a] -rotate-45 -ml-2"
-                      />
-                    ))}
-                  </div>
-                  SAY HELLO
-                </a>
-              </motion.div>
-
-              <span className="mt-8 text-[#f0ece3]/40 font-mono text-[10px] md:text-xs uppercase tracking-[0.2em] text-center leading-relaxed">
-              <br/>Drop me an email to start the conversation!
-              </span>
-            </div>
-
-            {/* Temporarily Hidden Contact Form
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-8">
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <label className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#f0ece3]/40 mb-3 block">Name</label>
-                        <FormControl>
-                          <input
-                            {...field}
-                            placeholder="Your name"
-                            className="w-full bg-transparent border-b border-[#f0ece3]/20 pb-3 text-base text-[#f0ece3] placeholder:text-[#f0ece3]/20 focus:border-[#b8ff35] focus:outline-none transition-colors duration-300"
-                          />
-                        </FormControl>
-                        <FormMessage className="text-xs font-mono text-red-400 mt-2" />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <label className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#f0ece3]/40 mb-3 block">Email</label>
-                        <FormControl>
-                          <input
-                            {...field}
-                            placeholder="you@example.com"
-                            className="w-full bg-transparent border-b border-[#f0ece3]/20 pb-3 text-base text-[#f0ece3] placeholder:text-[#f0ece3]/20 focus:border-[#b8ff35] focus:outline-none transition-colors duration-300"
-                          />
-                        </FormControl>
-                        <FormMessage className="text-xs font-mono text-red-400 mt-2" />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
-                  control={form.control}
-                  name="message"
-                  render={({ field }) => (
-                    <FormItem>
-                      <label className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#f0ece3]/40 mb-3 block">Message</label>
-                      <FormControl>
-                        <textarea
-                          {...field}
-                          rows={5}
-                          placeholder="Tell me about your project..."
-                          className="w-full bg-transparent border-b border-[#f0ece3]/20 pb-3 text-base text-[#f0ece3] placeholder:text-[#f0ece3]/20 focus:border-[#b8ff35] focus:outline-none transition-colors duration-300 resize-none"
-                        />
-                      </FormControl>
-                      <FormMessage className="text-xs font-mono text-red-400 mt-2" />
-                    </FormItem>
-                  )}
-                />
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="group w-full py-5 border border-[#b8ff35]/40 text-[#b8ff35] text-xs font-mono uppercase tracking-[0.2em] hover:bg-[#b8ff35] hover:text-[#0a0a0a] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 mt-4"
-                >
-                  {isSubmitting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <>
-                      Send Message
-                      <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" />
-                    </>
-                  )}
-                </button>
-              </form>
-            </Form>
-            */}
           </div>
         </div>
 
