@@ -3,35 +3,54 @@ import dns from 'dns'
 
 // Fix for Node.js 17+ and Windows DNS resolution issues with MongoDB Atlas SRV records
 dns.setDefaultResultOrder('ipv4first')
-
-const uri = process.env.MONGODB_URI
-const options = {}
-
-let client: MongoClient
-let clientPromise: Promise<MongoClient>
+dns.setServers(['8.8.8.8', '1.1.1.1'])
+dns.promises.setServers(['8.8.8.8', '1.1.1.1'])
 
 declare global {
+  var _mongoClient: MongoClient | undefined
+  var _mongoConnecting: Promise<MongoClient> | undefined
   var _mongoClientPromise: Promise<MongoClient> | undefined
 }
 
-if (!uri) {
-  throw new Error('Please define the MONGODB_URI environment variable')
-}
+// Clear any stale rejected promise left over from previous hot-reloads
+global._mongoClientPromise = undefined
 
-if (process.env.NODE_ENV === 'development') {
-  if (!global._mongoClientPromise) {
-    client = new MongoClient(uri, options)
-    global._mongoClientPromise = client.connect()
+export async function getClient(): Promise<MongoClient> {
+  const uri = process.env.MONGODB_URI
+  if (!uri) {
+    throw new Error('Please define the MONGODB_URI environment variable')
   }
-  clientPromise = global._mongoClientPromise
-} else {
-  client = new MongoClient(uri, options)
-  clientPromise = client.connect()
-}
 
-export default clientPromise
+  dns.setDefaultResultOrder('ipv4first')
+  dns.setServers(['8.8.8.8', '1.1.1.1'])
+  dns.promises.setServers(['8.8.8.8', '1.1.1.1'])
+
+  if (global._mongoClient) {
+    return global._mongoClient
+  }
+
+  if (!global._mongoConnecting) {
+    const client = new MongoClient(uri)
+    global._mongoConnecting = client
+      .connect()
+      .then((connected) => {
+        global._mongoClient = connected
+        global._mongoConnecting = undefined
+        return connected
+      })
+      .catch((err) => {
+        global._mongoClient = undefined
+        global._mongoConnecting = undefined
+        throw err
+      })
+  }
+
+  return global._mongoConnecting
+}
 
 export async function getDB() {
-  const client = await clientPromise
-  return client.db("portfolio")
+  const client = await getClient()
+  return client.db('portfolio')
 }
+
+export default getClient

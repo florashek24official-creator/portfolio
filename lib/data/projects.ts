@@ -29,6 +29,89 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+  id: "coinsight",
+  slug: "coinsight",
+  title: "Coinsight",
+  type: "Personal Project",
+  category: "Personal Finance Management",
+  status: "Live",
+  year: "2026",
+  role: "Full-Stack Developer",
+  liveUrl: "https://coinsight.itsshekinah.in/",
+  githubUrl: "https://github.com/florashek24official-creator/coinsight",
+  stack: [
+    "Next.js",
+    "React",
+    "TypeScript",
+    "Tailwind CSS",
+    "shadcn/ui",
+    "Supabase",
+    "PostgreSQL",
+    "Zod",
+    "React Hook Form",
+    "Recharts"
+  ],
+  description:
+    "A personal finance management platform built to help users track transactions, manage accounts, plan budgets, and monitor savings goals through a unified financial dashboard.",
+  whatIDid: {
+    design:
+      "Designed and implemented a modern financial dashboard with responsive layouts, data visualizations, interactive components, and a consistent UI system using Tailwind CSS and shadcn/ui.",
+    frontend:
+      "Developed the application using Next.js, React, and TypeScript. Implemented authentication flows, account management, transaction tracking, transfers, category management, budget planning, and savings goal interfaces.",
+    backend:
+      "Integrated Supabase PostgreSQL and authentication with server-side rendering. Implemented secure data operations, validation, database migrations, financial calculations, and data integrity constraints."
+  },
+  highlights: [
+    "Built a full-stack personal finance management platform",
+    "Implemented authentication and account management",
+    "Developed transaction tracking and account transfers",
+    "Built budget management with financial analytics",
+    "Implemented savings goals and progress tracking",
+    "Designed PostgreSQL database structures with data integrity constraints",
+    "Integrated Supabase authentication and server-side operations"
+  ],
+   videoUrl: "/assets/video/coinsight.mp4"
+},
+  {
+    id: "wedding-invite-platform",
+    slug: "wedding-invite-platform",
+    title: "Wedding Invite & RSVP",
+    type: "Full-Stack Project",
+    category: "Full-Stack Web Application",
+    status: "Live",
+    year: "2026",
+    role: "Full-Stack Developer",
+    liveUrl: "https://invite.itsshekinah.in",
+    githubUrl: "https://github.com/florashek24official-creator/wedding-invite",
+    stack: [
+      "Next.js",
+      "MongoDB",
+      "TypeScript",
+      "Tailwind CSS",
+      "REST APIs"
+    ],
+    description:
+      "A full-stack interactive digital wedding invitation platform featuring real-time RSVP management, guest tracking, and built-in visitor analytics.",
+    whatIDid: {
+      design:
+        "Crafted an interactive, mobile-first invitation experience paired with a clean analytics dashboard for RSVP and visitor insights.",
+      frontend:
+        "Built responsive animated invitation sections, interactive RSVP submission flows, and real-time analytics views in Next.js and TypeScript.",
+      backend:
+        "Designed Next.js API routes backed by MongoDB to store guest RSVPs, track unique visitor sessions, and aggregate RSVP and traffic metrics."
+    },
+    highlights: [
+      "Built end-to-end RSVP collection and guest analytics",
+      "Implemented real-time visitor tracking and traffic insights",
+      "Backed by Next.js API routes and MongoDB persistence",
+      "Responsive mobile-first invitation experience"
+    ],
+    videoUrl: "/assets/video/invite.mp4",
+    videoUrls: [
+      "/assets/video/invite.mp4"
+    ]
+  },
+  {
     id: "reborn-interactive",
     slug: "reborn-interactive",
     title: "Reborn Interactive",
@@ -108,41 +191,11 @@ export const projects: Project[] = [
     ]
   },
 
-  {
-    id: "wedding-invite-balasundar",
-    slug: "wedding-invite-balasundar",
-    title: "Wedding Invitation Website",
-    type: "Client Work",
-    category: "Interactive Website",
-    status: "Live",
-    year: "2025",
-    role: "Frontend Developer",
-    liveUrl: "https://invite.balasundar.in/",
-    client: "Balasundar",
-    stack: [
-      "Next.js",
-      "TypeScript",
-      "Framer Motion",
-      "Tailwind CSS"
-    ],
-    description:
-      "A responsive digital wedding invitation website with animated sections, event information, and a mobile-focused user experience.",
-    whatIDid: {
-      design:
-        "Designed the invitation interface with a typography-focused layout and responsive visual hierarchy.",
-      frontend:
-        "Implemented animated sections using Framer Motion, responsive layouts, and optimized static assets.",
-      backend:
-        "Configured the application as a lightweight Next.js deployment optimized for fast page loading."
-    },
-    highlights: [
-      "Built a responsive mobile-first interface",
-      "Implemented smooth Framer Motion animations",
-      "Optimized the site for fast loading",
-      "Deployed as a production Next.js application"
-    ],
-    videoUrl: "/assets/video/wedding.mp4"
-  }
+
+
+
+
+ 
 ]
 export function getProjectBySlug(slug: string): Project | undefined {
   return projects.find((project) => project.slug === slug)

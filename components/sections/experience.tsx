@@ -1,98 +1,83 @@
 "use client";
 
-import { StickyScroll, type ContentItem } from "../ui/sticky-scroll-reveal";
+import { MotionConfig, motion } from "motion/react";
 
-const content: ContentItem[] = [
-  {
-    title: "Web Developer",
-    description:
-      "Developing and maintaining web applications for Bishop Heber College, working across React, Next.js, Node.js, MongoDB, MySQL, and REST APIs. Built admission workflows, administrative dashboards, and payment-related systems used in day-to-day operations.",
-    icon: (
-      <div className="w-12 h-12 flex items-center justify-center font-mono text-xl font-bold text-[#b8ff35] border border-[#b8ff35]/30">
-        01
-      </div>
-    ),
-    content: (
-      <div className="flex h-full w-full flex-col justify-center p-8 lg:p-12 bg-[#0a0a0a] border border-[#f0ece3]/10 relative overflow-hidden group">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(184,255,53,0.1),transparent_50%)] opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-        <div className="relative z-10">
-          <div className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#b8ff35] mb-4">
-            2025 — Present
-          </div>
-          <div className="text-2xl md:text-5xl font-black mb-4 uppercase tracking-tight text-[#f0ece3]">
-            Web Developer
-          </div>
-          <div className="text-sm font-mono text-[#f0ece3]/50">
-            React / Next.js / Node.js / MongoDB
-          </div>
-        </div>
-      </div>
-    ),
-  },
+const current = {
+  role: "Web Developer",
+  company: "Bishop Heber College",
+  period: "Dec 2025 — Dec 2026",
+  highlights: [
+    "Develop and maintain web applications for the college",
+    "Built admission workflows and administrative dashboards",
+    "Built payment-related systems used in day-to-day operations",
+  ],
+  stack: ["React", "Next.js", "Node.js", "MongoDB", "MySQL", "REST APIs"],
+};
 
-  {
-    title: "Full Stack Developer Intern",
-    description:
-      "Worked on an internal project tracking and KPI visualization application, developing responsive dashboards and full-stack features using React, Vite, Tailwind CSS, PHP, and MySQL.",
-    icon: (
-      <div className="w-12 h-12 flex items-center justify-center font-mono text-xl font-bold text-[#b8ff35] border border-[#b8ff35]/30">
-        02
-      </div>
-    ),
-    content: (
-      <div className="flex h-full w-full flex-col justify-center p-8 lg:p-12 bg-[#0a0a0a] border border-[#f0ece3]/10 relative overflow-hidden group">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(184,255,53,0.1),transparent_50%)] opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-        <div className="relative z-10">
-          <div className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#b8ff35] mb-4">
-            Jul 2025 — Oct 2025
-          </div>
-          <div className="text-2xl md:text-5xl font-black mb-4 uppercase tracking-tight text-[#f0ece3]">
-            Full Stack Intern
-          </div>
-          <div className="text-sm font-mono text-[#f0ece3]/50">
-            React / Vite / PHP / MySQL
-          </div>
-        </div>
-      </div>
-    ),
-  },
+const intern = {
+  role: "Full Stack Developer Intern",
+  company: "VDART",
+  period: "Jul 2025 — Oct 2025",
+  highlights: [
+    "Worked on an internal project tracking and KPI visualization app",
+    "Developed responsive dashboards",
+    "Built full-stack features",
+  ],
+  stack: ["React", "Vite", "Tailwind CSS", "PHP", "MySQL"],
+};
 
- 
-]
+const experiences = [current, intern];
+
 export function Experience() {
   return (
-    <section id="experience" className="relative w-full bg-[#0a0a0a] text-[#f0ece3] overflow-hidden py-20 md:py-48 selection:bg-[#b8ff35] selection:text-[#0a0a0a]">
-      {/* Noise Texture */}
-      <div 
-        className="absolute inset-0 z-0 opacity-[0.03] pointer-events-none mix-blend-screen"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
-        }}
-      />
-
-      <div className="relative z-10 mx-auto max-w-[1600px] px-6 md:px-12 flex flex-col gap-8 md:gap-12">
-        {/* Section Header */}
-        <div className="flex items-center gap-6 border-t border-[#f0ece3]/20 pt-6 mb-12">
-          <span className="text-[#b8ff35] font-mono text-sm tracking-widest">[ 03 ]</span>
-          <span className="text-sm tracking-[0.3em] uppercase font-light text-[#f0ece3]/60">The Journey</span>
-        </div>
-
-        <div className="text-left mb-16 max-w-2xl">
-          <h2 className="text-[clamp(2.5rem,5vw,5rem)] font-black leading-[0.95] tracking-tight uppercase mb-6">
-            Experience <br />
-            <span className="text-[#b8ff35]">Timeline.</span>
-          </h2>
-          <p className="text-lg text-[#f0ece3]/60 font-light leading-relaxed">
-My experience across production web applications, full-stack development, and systems used in real-world workflows.
+    <MotionConfig reducedMotion="user">
+      <section
+        id="experience"
+        aria-labelledby="experience-title"
+        className="relative z-10 w-full overflow-x-hidden bg-[#0a0a0a] py-20 text-[#f0ece3] selection:bg-[#b8ff35] selection:text-[#0a0a0a] md:py-40"
+      >
+        <div className="mx-auto max-w-6xl px-6 md:px-12">
+          <p className="mb-6 font-mono text-xs tracking-[0.3em] text-[#f0ece3]/60 uppercase">
+            <span className="mr-4 text-[#b8ff35]">[ 03 ]</span>The Journey
           </p>
+          <h2 id="experience-title" className="mb-16 text-[clamp(2.5rem,5vw,4.5rem)] leading-none font-black tracking-tight uppercase md:mb-24">
+            Experience<span className="text-[#b8ff35]">.</span>
+          </h2>
+
+          <ol>
+            {experiences.map((entry) => (
+              <motion.li
+                key={entry.company}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+                className="group grid gap-6 border-t border-[#f0ece3]/15 py-12 transition-colors duration-300 hover:border-[#b8ff35] md:grid-cols-[220px_1fr] md:gap-12 md:py-16"
+              >
+                <p className="font-mono text-xs tracking-[0.14em] text-[#f0ece3]/50 uppercase transition-colors group-hover:text-[#b8ff35] md:pt-3">
+                  {entry.period}
+                </p>
+                <div className="min-w-0">
+                  <h3 className="text-3xl leading-tight font-bold tracking-tight md:text-5xl">
+                    {entry.role}
+                  </h3>
+                  <p className="mt-2 text-lg text-[#b8ff35]">{entry.company}</p>
+                  <ul className="mt-8 max-w-2xl space-y-2 text-base leading-relaxed font-light text-[#f0ece3]/70 md:text-lg">
+                    {entry.highlights.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                  <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs tracking-wider text-[#f0ece3]/50 uppercase">
+                    {entry.stack.map((tech) => (
+                      <li key={tech}>{tech}</li>
+                    ))}
+                  </ul>
+                </div>
+              </motion.li>
+            ))}
+          </ol>
         </div>
-        
-        {/* We keep the original StickyScroll component untouched to preserve the animation logic,
-            but pass in our brutally styled content array. */}
-        <div className="relative -mx-6 md:-mx-12">
-          <StickyScroll content={content} contentClassName="!bg-transparent !border-none !shadow-none" />
-        </div>
-      </div>
-    </section>
+      </section>
+    </MotionConfig>
   );
 }

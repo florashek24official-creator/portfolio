@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import type { VisitorStats } from "@/types/visitor";
+import type { ContactMessage } from "@/types/message";
 import type { LucideIcon } from "lucide-react";
 import {
   AreaChart, Area, PieChart, Pie, Cell, BarChart, Bar,
@@ -12,7 +13,7 @@ import {
   Activity, Eye, Globe, TrendingUp, Monitor, Smartphone,
   Clock, MousePointerClick, RefreshCw, LogOut, Users,
   LayoutDashboard, Map as MapIcon, BarChart2, ChevronRight,
-  Search,
+  Search, Mail, MailOpen, Trash2, Check,
 } from "lucide-react";
 import { logoutAdmin } from "@/app/adminpanel/actions";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,7 @@ interface Props {
   initialStats: VisitorStats | null;
 }
 
-type TabType = "overview" | "pages" | "geo";
+type TabType = "overview" | "pages" | "geo" | "messages";
 
 interface StatCardProps {
   icon: LucideIcon;
@@ -61,7 +62,7 @@ const RED_COLORS = ["#d63031", "#c0392b", "#992d22", "#7b241c"];
 const BLUE_COLORS = ["#74b9ff", "#0984e3", "#2980b9", "#1a5276"];
 const GREEN_COLORS = ["#55efc4", "#00b894", "#00cec9", "#6c5ce7"];
 
-const TABS: TabType[] = ["overview", "pages", "geo"];
+const TABS: TabType[] = ["overview", "pages", "geo", "messages"];
 
 const TEXT_MUTED = "#71717a";
 const TEXT_FAINT = "#3f3f46";
@@ -259,6 +260,9 @@ function BarRow({ label, count, max, color = ACCENT }: { label: string; count: n
 
 export function AnalyticsDashboard({ initialStats }: Props) {
   const [stats, setStats] = useState<VisitorStats | null>(initialStats);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messageSearch, setMessageSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [activeTab, setActiveTab] = useState<TabType>("overview");
@@ -280,11 +284,76 @@ export function AnalyticsDashboard({ initialStats }: Props) {
     }
   }, []);
 
+  const fetchMessages = useCallback(async (silent = false): Promise<void> => {
+    if (!silent) setMessagesLoading(true);
+    try {
+      const res = await fetch("/api/contact", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json.messages)) {
+          setMessages(json.messages as ContactMessage[]);
+        }
+      }
+    } finally {
+      if (!silent) setMessagesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!initialStats) void fetchStats();
-    const iv = setInterval(() => void fetchStats(true), 30_000);
+    void fetchMessages();
+    const iv = setInterval(() => {
+      void fetchStats(true);
+      void fetchMessages(true);
+    }, 30_000);
     return () => clearInterval(iv);
-  }, [fetchStats, initialStats]);
+  }, [fetchStats, fetchMessages, initialStats]);
+
+  const toggleReadMessage = async (id: string, read: boolean) => {
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read } : m)));
+    try {
+      const res = await fetch("/api/contact", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, read }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read: !read } : m)));
+      toast.error("Failed to update message status");
+    }
+  };
+
+  const deleteMessage = async (id: string) => {
+    const prevMessages = messages;
+    setMessages((prev) => prev.filter((m) => m.id !== id));
+    try {
+      const res = await fetch(`/api/contact?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error();
+      toast.success("Message deleted");
+    } catch {
+      setMessages(prevMessages);
+      toast.error("Failed to delete message");
+    }
+  };
+
+  const unreadCount = useMemo(
+    () => messages.filter((m) => !m.read).length,
+    [messages]
+  );
+
+  const filteredMessages = useMemo(() => {
+    const q = messageSearch.trim().toLowerCase();
+    if (!q) return messages;
+    return messages.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        m.email.toLowerCase().includes(q) ||
+        m.message.toLowerCase().includes(q)
+    );
+  }, [messages, messageSearch]);
 
   const groupedLocations = useMemo<GroupedLocation[]>(() => {
     if (!stats?.locations) return [];
@@ -435,7 +504,20 @@ export function AnalyticsDashboard({ initialStats }: Props) {
                 {tab === "overview" && <BarChart2 size={13} />}
                 {tab === "pages" && <MousePointerClick size={13} />}
                 {tab === "geo" && <MapIcon size={13} />}
+                {tab === "messages" && <Mail size={13} />}
                 {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                {tab === "messages" && unreadCount > 0 && (
+                  <span
+                    className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none"
+                    style={{
+                      background: ACCENT,
+                      color: "#fff",
+                      fontFamily: "'JetBrains Mono', monospace",
+                    }}
+                  >
+                    {unreadCount}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -717,6 +799,147 @@ export function AnalyticsDashboard({ initialStats }: Props) {
                   </div>
                 </Card>
               )}
+            </div>
+          )}
+
+          {/* ══════════════ MESSAGES ══════════════ */}
+          {activeTab === "messages" && (
+            <div className="fade-in space-y-4">
+              <Card>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: TEXT_MUTED }}>
+                      Inbox Letters
+                    </span>
+                    <span
+                      className="text-[10px] font-medium px-2 py-0.5 rounded-full border"
+                      style={{
+                        color: TEXT_MUTED,
+                        borderColor: BORDER_DIM,
+                        background: "rgba(255,255,255,0.03)",
+                        fontFamily: "'JetBrains Mono', monospace",
+                      }}
+                    >
+                      {messages.length} total · {unreadCount} unread
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1 sm:w-64">
+                      <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: TEXT_MUTED }} />
+                      <input
+                        type="text"
+                        value={messageSearch}
+                        onChange={(e) => setMessageSearch(e.target.value)}
+                        placeholder="Search name, email, message…"
+                        className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs border bg-transparent focus:outline-none"
+                        style={{
+                          borderColor: BORDER_DIM,
+                          color: "#f4f4f5",
+                          fontFamily: "'JetBrains Mono', monospace",
+                        }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void fetchMessages()}
+                      disabled={messagesLoading}
+                      className={`p-2 rounded-lg border transition-colors hover:bg-white/5 ${messagesLoading ? "spinning" : ""}`}
+                      style={{ borderColor: BORDER_DIM, color: TEXT_MUTED }}
+                      title="Refresh messages"
+                    >
+                      <RefreshCw size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                {filteredMessages.length === 0 ? (
+                  <EmptyState
+                    icon={Mail}
+                    text={messages.length === 0 ? "No letters received yet" : "No messages match your search"}
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {filteredMessages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className="rounded-xl p-4 border transition-colors"
+                        style={{
+                          background: msg.read ? "rgba(255,255,255,0.015)" : "rgba(214,48,49,0.05)",
+                          borderColor: msg.read ? BORDER_DIM : ACCENT_BORDER,
+                        }}
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {!msg.read && (
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ background: ACCENT, boxShadow: `0 0 8px ${ACCENT}` }}
+                              />
+                            )}
+                            <span className="font-semibold text-sm text-white truncate">
+                              {msg.name}
+                            </span>
+                            <a
+                              href={`mailto:${msg.email}`}
+                              className="text-xs truncate hover:underline"
+                              style={{ color: TEXT_MUTED, fontFamily: "'JetBrains Mono', monospace" }}
+                            >
+                              {msg.email}
+                            </a>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              className="text-[11px]"
+                              style={{ color: TEXT_MUTED, fontFamily: "'JetBrains Mono', monospace" }}
+                            >
+                              {mounted && msg.createdAt
+                                ? new Date(msg.createdAt).toLocaleString()
+                                : "—"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void toggleReadMessage(msg.id, !msg.read)}
+                              className="p-1.5 rounded-lg border hover:bg-white/5 transition-colors"
+                              style={{ borderColor: BORDER_DIM, color: msg.read ? TEXT_MUTED : ACCENT }}
+                              title={msg.read ? "Mark as unread" : "Mark as read"}
+                            >
+                              {msg.read ? <MailOpen size={13} /> : <Check size={13} />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void deleteMessage(msg.id)}
+                              className="p-1.5 rounded-lg border hover:bg-red-500/10 hover:text-red-400 transition-colors"
+                              style={{ borderColor: BORDER_DIM, color: TEXT_MUTED }}
+                              title="Delete message"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-200">
+                          {msg.message}
+                        </p>
+
+                        {msg.ip && (
+                          <div
+                            className="mt-3 pt-2.5 border-t text-[10px]"
+                            style={{
+                              borderColor: BORDER_DIM,
+                              color: TEXT_FAINT,
+                              fontFamily: "'JetBrains Mono', monospace",
+                            }}
+                          >
+                            IP: {msg.ip}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
             </div>
           )}
 
