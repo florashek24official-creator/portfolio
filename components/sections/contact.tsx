@@ -22,25 +22,30 @@ export function Contact() {
   const contentRef = useRef<HTMLDivElement>(null)
 
   async function onSubmit(data: PaperPlaneData) {
+    let response: Response
     try {
-      const response = await fetch("/api/contact", {
+      response = await fetch("/api/contact", {
         method: "POST",
         body: JSON.stringify({
-          name: data.name.trim() || "Visitor",
+          name: data.name.trim(),
           email: data.email.trim(),
           message: data.message.trim(),
         }),
         headers: { "Content-Type": "application/json" },
       })
-      const result = await response.json().catch(() => null)
-      if (response.ok) {
-        toast.success("Message sent! I'll get back to you soon.")
-      } else {
-        toast.error(result?.message || "Failed to send message.")
-      }
     } catch {
-      toast.error("Something went wrong.")
+      toast.error("Network error. Please check your connection.")
+      throw new Error("Network error. Please try again.")
     }
+
+    const result = await response.json().catch(() => null)
+    if (!response.ok) {
+      const msg = result?.message || "Failed to send message."
+      toast.error(msg)
+      throw new Error(msg)
+    }
+
+    toast.success("Message sent! I'll get back to you soon.")
   }
 
   useEffect(() => {

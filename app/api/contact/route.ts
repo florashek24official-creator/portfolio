@@ -12,7 +12,7 @@ const RATE_LIMIT_THRESHOLD = 3
 const RATE_LIMIT_WINDOW = 3600000 // 1 hour in ms
 
 const contactSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(50).default("Visitor"),
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(50, "Name must not exceed 50 characters"),
   email: z.string().trim().email("Invalid email address"),
   message: z.string().trim().min(1, "Message is required").max(2000, "Message must not exceed 2000 characters"),
 })

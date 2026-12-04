@@ -649,13 +649,14 @@ function fly(rect: DOMRect, tex: HTMLCanvasElement, onDone: () => void) {
 
 /* ── component ─────────────────────────────────────────────────────────── */
 
-type Phase = "write" | "folding" | "sent";
+type Phase = "write" | "sending" | "folding" | "sent";
+type ErrField = "message" | "name" | "email" | null;
 
 export function PaperPlane({
   to = "Mouse",
   onSubmit,
-  sentTitle = "Your letter is in the air",
-  placeholder = "Write anything — a hello, a bug, an idea…",
+  sentTitle = "Your letter is in the air..",
+  placeholder = "Write anything",
   accent = "#b8ff35",
   watermark = false,
   watermarkHref = "",
@@ -666,28 +667,99 @@ export function PaperPlane({
   const [phase, setPhase] = React.useState("write" as Phase);
   const [data, setData] = React.useState({ name: "", email: "", message: "" } as PaperPlaneData);
   const [err, setErr] = React.useState("");
-  const [shake, setShake] = React.useState(0);
+  const [errField, setErrField] = React.useState<ErrField>(null);
   const cardRef = React.useRef(null as HTMLFormElement | null);
+  const msgRef = React.useRef(null as HTMLTextAreaElement | null);
+  const nameRef = React.useRef(null as HTMLInputElement | null);
+  const emailRef = React.useRef(null as HTMLInputElement | null);
   const stop = React.useRef(null as null | (() => void));
 
   React.useEffect(() => () => stop.current?.(), []);
 
+  const triggerShake = (field: ErrField, message: string) => {
+    setErrField(field);
+    setErr(message);
+    const el = cardRef.current;
+    if (el && typeof el.animate === "function") {
+      el.animate(
+        [
+          { transform: "translateX(0) rotate(0deg)" },
+          { transform: "translateX(-8px) rotate(-0.6deg)", offset: 0.2 },
+          { transform: "translateX(7px) rotate(0.5deg)", offset: 0.5 },
+          { transform: "translateX(-3px) rotate(0deg)", offset: 0.8 },
+          { transform: "translateX(0) rotate(0deg)" },
+        ],
+        { duration: 450, easing: "cubic-bezier(.3,1.6,.5,1)" },
+      );
+    }
+    if (field === "message") msgRef.current?.focus();
+    else if (field === "name") nameRef.current?.focus();
+    else if (field === "email") emailRef.current?.focus();
+  };
+
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!data.message.trim()) {
-      setErr("Write a few words first.");
-      setShake((s) => s + 1);
+    if (phase === "sending" || phase === "folding") return;
+
+    const trimmedMsg = data.message.trim();
+    const trimmedName = data.name.trim();
+    const trimmedEmail = data.email.trim();
+
+    if (!trimmedMsg) {
+      triggerShake("message", "Please write a message first.");
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(data.email)) {
-      setErr("Add an email so the reply can find you.");
-      setShake((s) => s + 1);
+    if (trimmedMsg.length > 2000) {
+      triggerShake("message", "Message is too long (max 2000 characters).");
       return;
     }
+    if (!trimmedName) {
+      triggerShake("name", "Please enter your name.");
+      return;
+    }
+    if (trimmedName.length < 2) {
+      triggerShake("name", "Name must be at least 2 characters.");
+      return;
+    }
+    if (trimmedName.length > 50) {
+      triggerShake("name", "Name must not exceed 50 characters.");
+      return;
+    }
+    if (!trimmedEmail) {
+      triggerShake("email", "Please enter your email address.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+      triggerShake("email", "Please enter a valid email address.");
+      return;
+    }
+
     setErr("");
+    setErrField(null);
+
+    const payload: PaperPlaneData = {
+      name: trimmedName,
+      email: trimmedEmail,
+      message: trimmedMsg,
+    };
+
+    if (onSubmit) {
+      setPhase("sending");
+      try {
+        await onSubmit(payload);
+      } catch (submitErr) {
+        setPhase("write");
+        const errMsg =
+          submitErr instanceof Error && submitErr.message
+            ? submitErr.message
+            : "Failed to send message. Please try again.";
+        triggerShake(null, errMsg);
+        return;
+      }
+    }
+
     const card = cardRef.current;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    Promise.resolve(onSubmit?.(data)).catch(() => {});
     if (!card || reduced) {
       setPhase("sent");
       return;
@@ -697,13 +769,15 @@ export function PaperPlane({
     } catch {}
     const rect = card.getBoundingClientRect();
     const tex = document.createElement("canvas");
-    drawLetter(tex, rect.width, rect.height, Math.min(2, window.devicePixelRatio || 1), data, to, accent);
+    drawLetter(tex, rect.width, rect.height, Math.min(2, window.devicePixelRatio || 1), payload, to, accent);
     setPhase("folding");
     stop.current = fly(rect, tex, () => setPhase("sent"));
   };
 
   const reset = () => {
     setData({ name: data.name, email: data.email, message: "" });
+    setErr("");
+    setErrField(null);
     setPhase("write");
   };
 
@@ -714,24 +788,25 @@ export function PaperPlane({
 .${sc2} .pp-paper{position:absolute;inset:0;display:flex;flex-direction:column;padding:9% 9% 7%;background:#fbf9f4;color:#0a0a0a;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 24px 50px -28px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.15);
   background-image:repeating-linear-gradient(transparent 0 29px,rgba(10,10,10,.08) 29px 30px);background-position:0 calc(30% - 9px);background-size:100% 100%}
 .${sc2} .pp-paper[data-hide]{visibility:hidden}
-.${sc2} .pp-paper[data-shake]{animation:${sc2}sh .45s cubic-bezier(.3,1.6,.5,1)}
-@keyframes ${sc2}sh{20%{transform:translateX(-8px) rotate(-.6deg)}50%{transform:translateX(7px) rotate(.5deg)}80%{transform:translateX(-3px)}}
 .${sc2} .pp-meta{font-family:"Geist Mono",ui-monospace,monospace;font-size:clamp(9px,2.6cqw,11.5px);letter-spacing:.06em;color:rgba(10,10,10,.45);line-height:1.6}
 .${sc2} .pp-stamp{position:absolute;right:9%;top:6.5%;width:16%;aspect-ratio:1/1.2;background:var(--ac);outline:3px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%;color:#0a0a0a;font-size:clamp(7px,2cqw,9px);font-weight:700;letter-spacing:.06em;box-shadow:0 2px 6px rgba(0,0,0,.12);transform:rotate(3deg)}
 .${sc2} .pp-stamp svg{width:46%}
 .${sc2} .pp-dear{margin-top:auto;margin-bottom:0;font-family:Caveat,"Segoe Print",cursive;font-weight:600;font-size:clamp(24px,7cqw,31px);line-height:30px;color:#0a0a0a}
-.${sc2} .pp-msg{all:unset;display:block;width:100%;flex:1;min-height:0;margin-top:0;font-family:Caveat,"Segoe Print",cursive;font-weight:500;font-size:clamp(20px,5.8cqw,25.5px);line-height:30px;color:#0a0a0a;resize:none;white-space:pre-wrap;overflow:auto}
+.${sc2} .pp-msg{all:unset;display:block;width:100%;flex:1;min-height:0;margin-top:0;font-family:Caveat,"Segoe Print",cursive;font-weight:500;font-size:clamp(20px,5.8cqw,25.5px);line-height:30px;color:#0a0a0a;resize:none;white-space:pre-wrap;overflow:auto;border-radius:4px;transition:box-shadow .2s}
 .${sc2} .pp-msg::placeholder{color:rgba(10,10,10,.32)}
+.${sc2} .pp-msg[data-invalid]{box-shadow:inset 0 -2px 0 #dc2626}
 .${sc2} .pp-row{display:flex;gap:10px;margin-top:10px}
 .${sc2} .pp-in{all:unset;box-sizing:border-box;flex:1;min-width:0;height:36px;border-bottom:1.5px dashed rgba(10,10,10,.22);font-size:14px;color:#0a0a0a;padding:0 2px;transition:border-color .2s}
 .${sc2} .pp-in::placeholder{color:rgba(10,10,10,.38)}
 .${sc2} .pp-in:focus{border-bottom-color:#0a0a0a}
+.${sc2} .pp-in[data-invalid]{border-bottom:1.5px solid #dc2626}
 .${sc2} .pp-msg:focus-visible{outline:none}
 .${sc2} .pp-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
-.${sc2} .pp-err{font-size:12.5px;color:#dc2626;min-height:1em;font-weight:500}
-.${sc2} .pp-send{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 16px;border-radius:999px;background:#0a0a0a;color:#f0ece3;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 10px 20px -10px rgba(0,0,0,.5);transition:transform .25s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s}
-.${sc2} .pp-send:hover{transform:translateY(-2px);background:var(--ac);color:#0a0a0a}
-.${sc2} .pp-send:hover svg{transform:translate(3px,-3px) rotate(-6deg)}
+.${sc2} .pp-err{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#dc2626;min-height:1.3em;font-weight:600}
+.${sc2} .pp-send{all:unset;box-sizing:border-box;flex-shrink:0;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 16px;border-radius:999px;background:#0a0a0a;color:#f0ece3;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 10px 20px -10px rgba(0,0,0,.5);transition:transform .25s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s,opacity .2s}
+.${sc2} .pp-send:disabled{opacity:.65;cursor:not-allowed}
+.${sc2} .pp-send:not(:disabled):hover{transform:translateY(-2px);background:var(--ac);color:#0a0a0a}
+.${sc2} .pp-send:not(:disabled):hover svg{transform:translate(3px,-3px) rotate(-6deg)}
 .${sc2} .pp-send svg{width:18px;height:18px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .${sc2} .pp-send:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 .${sc2} .pp-sent{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:10%;border-radius:22px;background:#fbf9f4;color:#0a0a0a;box-shadow:inset 0 0 0 1.5px rgba(10,10,10,.12);animation:${sc2}in .7s cubic-bezier(.2,.9,.2,1) both}
@@ -739,10 +814,6 @@ export function PaperPlane({
 @keyframes ${sc2}in{from{opacity:0;transform:scale(.94) translateY(10px)}}
 .${sc2} .pp-sent h3{margin:0;font-family:Caveat,cursive;font-weight:600;font-size:clamp(30px,9cqw,42px);line-height:1}
 .${sc2} .pp-sent p{margin:0;font-size:14px;line-height:1.5;opacity:.7;max-width:30ch}
-.${sc2} .pp-dots{display:flex;gap:6px}
-.${sc2} .pp-dots i{width:6px;height:6px;border-radius:50%;background:var(--ac);opacity:.25;animation:${sc2}dot 1.4s ease-in-out infinite}
-.${sc2} .pp-dots i:nth-child(2){animation-delay:.15s}.${sc2} .pp-dots i:nth-child(3){animation-delay:.3s}
-@keyframes ${sc2}dot{40%{opacity:1;transform:translateY(-3px)}}
 .${sc2} .pp-again{all:unset;cursor:pointer;margin-top:6px;font-size:13.5px;font-weight:600;padding:9px 16px;border-radius:99px;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.85}
 .${sc2} .pp-again:hover{opacity:1}
 .${sc2} .pp-again:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
@@ -757,10 +828,8 @@ export function PaperPlane({
         {phase !== "sent" ? (
           <form
             ref={cardRef}
-            key={shake}
             className="pp-paper"
             data-hide={phase === "folding" ? "" : undefined}
-            data-shake={shake ? "" : undefined}
             onSubmit={send}
             aria-label={"Letter to " + to}
             noValidate
@@ -779,17 +848,69 @@ export function PaperPlane({
             <p className="pp-dear" style={{ marginTop: "calc(30% - 70px)" }}>
               Dear {to},
             </p>
-            <textarea className="pp-msg" aria-label="Your message" placeholder={placeholder} value={data.message} onChange={(e) => setData({ ...data, message: e.target.value })} />
+            <textarea
+              ref={msgRef}
+              className="pp-msg"
+              aria-label="Your message"
+              aria-invalid={errField === "message" || undefined}
+              data-invalid={errField === "message" ? "" : undefined}
+              placeholder={placeholder}
+              value={data.message}
+              onChange={(e) => {
+                setData({ ...data, message: e.target.value });
+                if (errField === "message" || errField === null) {
+                  setErr("");
+                  setErrField(null);
+                }
+              }}
+            />
             <div className="pp-row">
-              <input className="pp-in" aria-label="Your name" placeholder="Your name" value={data.name} onChange={(e) => setData({ ...data, name: e.target.value })} autoComplete="name" />
-              <input className="pp-in" type="email" aria-label="Your email" placeholder="you@email.com" value={data.email} onChange={(e) => setData({ ...data, email: e.target.value })} autoComplete="email" />
+              <input
+                ref={nameRef}
+                className="pp-in"
+                aria-label="Your name"
+                aria-invalid={errField === "name" || undefined}
+                data-invalid={errField === "name" ? "" : undefined}
+                placeholder="Your name"
+                value={data.name}
+                onChange={(e) => {
+                  setData({ ...data, name: e.target.value });
+                  if (errField === "name" || errField === null) {
+                    setErr("");
+                    setErrField(null);
+                  }
+                }}
+                autoComplete="name"
+              />
+              <input
+                ref={emailRef}
+                className="pp-in"
+                type="email"
+                aria-label="Your email"
+                aria-invalid={errField === "email" || undefined}
+                data-invalid={errField === "email" ? "" : undefined}
+                placeholder="you@email.com"
+                value={data.email}
+                onChange={(e) => {
+                  setData({ ...data, email: e.target.value });
+                  if (errField === "email" || errField === null) {
+                    setErr("");
+                    setErrField(null);
+                  }
+                }}
+                autoComplete="email"
+              />
             </div>
             <div className="pp-foot">
-              <span className="pp-err" role="alert">
+              <span className="pp-err" role="alert" aria-live="assertive">
                 {err}
               </span>
-              <button type="submit" className="pp-send" disabled={phase === "folding"}>
-                Fold &amp; send
+              <button
+                type="submit"
+                className="pp-send"
+                disabled={phase === "sending" || phase === "folding"}
+              >
+                {phase === "sending" ? "Sending…" : <>Fold &amp; send</>}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
                   <path d="M2.5 11.5L21 3.5l-6 17-3.6-6.8z" />
                   <path d="M11.4 13.7L21 3.5" />
@@ -799,11 +920,6 @@ export function PaperPlane({
           </form>
         ) : (
           <div className="pp-sent" role="status">
-            <div className="pp-dots" aria-hidden>
-              <i />
-              <i />
-              <i />
-            </div>
             <h3>{sentTitle}</h3>
             <p>
               {to} will read it soon{data.email ? <> and reply to {data.email}</> : null}.
